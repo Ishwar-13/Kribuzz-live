@@ -69,7 +69,7 @@ class Settings:
     groq_model: str = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant").strip()
     openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "").strip()
     openrouter_model: str = os.getenv(
-        "OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free"
+        "OPENROUTER_MODEL", "nvidia/nemotron-3.5-lightning:free"
     ).strip()
     llm_timeout_sec: float = float(os.getenv("LLM_TIMEOUT_SEC", "3.5"))
 

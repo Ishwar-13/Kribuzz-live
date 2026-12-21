@@ -191,6 +191,7 @@ def create_app(
             "status": "ok",
             "instance_id": request.app.state.ws_hub.instance_id,
             "llm_provider": request.app.state.ai_service.provider,
+            "llm_providers": request.app.state.ai_service.configured_providers,
             "redis_pubsub": request.app.state.ws_hub.redis_active,
             "db_mode": "postgres" if settings.use_postgres else "sqlite-wal",
             "ws_connections": request.app.state.ws_hub.connection_count(),

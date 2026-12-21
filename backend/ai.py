@@ -352,17 +352,34 @@ class AIService:
         self._http = httpx.AsyncClient(timeout=settings.llm_timeout_sec)
 
     @property
+    def configured_providers(self) -> list[str]:
+        """Ordered failover chain of configured LLM providers."""
+        if self.provider == "none":
+            return []
+        available: list[str] = []
+        if settings.gemini_api_key:
+            available.append("gemini")
+        if settings.openrouter_api_key:
+            available.append("openrouter")
+        if settings.groq_api_key:
+            available.append("groq")
+        if self.provider in available:
+            available.remove(self.provider)
+            available.insert(0, self.provider)
+        return available
+
+    @property
     def llm_enabled(self) -> bool:
-        return self.provider != "none"
+        return bool(self.configured_providers)
 
     async def close(self) -> None:
         await self._http.aclose()
 
-    async def _complete(self, system_prompt: str, user_prompt: str, max_tokens: int = 160) -> str | None:
-        if not self.llm_enabled:
-            return None
+    async def _complete_provider(
+        self, provider: str, system_prompt: str, user_prompt: str, max_tokens: int
+    ) -> str | None:
         try:
-            if self.provider == "gemini":
+            if provider == "gemini":
                 headers = {"Content-Type": "application/json", "x-goog-api-key": settings.gemini_api_key}
                 body = {
                     "system_instruction": {"parts": [{"text": system_prompt}]},
@@ -370,7 +387,7 @@ class AIService:
                     "generationConfig": {"temperature": 0.2, "maxOutputTokens": max_tokens},
                 }
                 # Try configured model first, then fast fallback models on transient 404/429/503 spikes
-                candidates = []
+                candidates: list[str] = []
                 for m in (settings.gemini_model, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"):
                     if m and m not in candidates:
                         candidates.append(m)
@@ -390,7 +407,7 @@ class AIService:
                         continue
                 return None
 
-            if self.provider == "groq":
+            if provider == "groq":
                 resp = await self._http.post(
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {settings.groq_api_key}"},
@@ -405,27 +422,54 @@ class AIService:
                     },
                 )
                 resp.raise_for_status()
-                return resp.json()["choices"][0]["message"]["content"].strip()
+                return (resp.json()["choices"][0]["message"].get("content") or "").strip() or None
 
-            if self.provider == "openrouter":
-                resp = await self._http.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {settings.openrouter_api_key}"},
-                    json={
-                        "model": settings.openrouter_model,
-                        "temperature": 0.2,
-                        "max_tokens": max_tokens,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                    },
-                )
-                resp.raise_for_status()
-                return resp.json()["choices"][0]["message"]["content"].strip()
+            if provider == "openrouter":
+                headers = {
+                    "Authorization": f"Bearer {settings.openrouter_api_key}",
+                    "Content-Type": "application/json",
+                }
+                candidates = []
+                for m in (settings.openrouter_model, "nvidia/nemotron-3.5-lightning:free", "openrouter/free"):
+                    if m and m not in candidates:
+                        candidates.append(m)
+                for model_name in candidates:
+                    try:
+                        resp = await self._http.post(
+                            "https://openrouter.ai/api/v1/chat/completions",
+                            headers=headers,
+                            json={
+                                "model": model_name,
+                                "temperature": 0.2,
+                                "max_tokens": max(max_tokens, 120),
+                                "reasoning": {"enabled": False},
+                                "messages": [
+                                    {"role": "system", "content": system_prompt},
+                                    {"role": "user", "content": user_prompt},
+                                ],
+                            },
+                        )
+                        if resp.status_code in (400, 404, 429, 503):
+                            logger.debug("OpenRouter model %s returned HTTP %s; trying fallback", model_name, resp.status_code)
+                            continue
+                        resp.raise_for_status()
+                        txt = (resp.json()["choices"][0]["message"].get("content") or "").strip()
+                        if txt:
+                            return txt
+                    except Exception as inner_exc:
+                        logger.debug("OpenRouter model %s failed: %s", model_name, inner_exc)
+                        continue
+                return None
         except Exception as exc:
-            logger.warning("LLM call failed (%s): %s", self.provider, exc)
+            logger.warning("LLM call failed (%s): %s", provider, exc)
             return None
+        return None
+
+    async def _complete(self, system_prompt: str, user_prompt: str, max_tokens: int = 160) -> str | None:
+        for provider in self.configured_providers:
+            result = await self._complete_provider(provider, system_prompt, user_prompt, max_tokens)
+            if result:
+                return result
         return None
 
     async def generate_commentary(self, ball: dict[str, Any]) -> str:
