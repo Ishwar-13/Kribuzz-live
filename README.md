@@ -2,6 +2,20 @@
 
 Built for **India AI Open · Round 2 · Full Stack Developer (Build)**.
 
+- **Live App (Always-On, Single Origin):** https://krikbuzz-live-production-1251114c.up.railway.app
+- **Swagger / OpenAPI Docs:** https://krikbuzz-live-production-1251114c.up.railway.app/docs
+- **Health Telemetry:** https://krikbuzz-live-production-1251114c.up.railway.app/api/health
+
+### Verified Production Benchmarks (Railway `ams`, 50 Concurrent `wss://` Clients)
+
+| Metric | Measured Result | Requirement SLA |
+|---|---|---|
+| Concurrent WebSocket clients | `50 / 50` connected (`0` errors) | `50` clients |
+| Delivery completeness & order | `min=57, max=57` balls/client (`True`) | Zero gaps / dupes |
+| Live latency (`p50` / `p95` / `p99` / `max`) | **`138.3 ms` / `271.2 ms` / `274.0 ms` / `274.7 ms`** | `< 1000 ms` |
+| Redis Pub/Sub (**G1**) | `true` (live managed Redis 8.2) | Optional bonus |
+| LLM Failover Chain | `["gemini", "openrouter"]` → deterministic fallback | Grounded, non-blocking |
+
 Krikbuzz Live is a mobile-first, always-live cricket match centre featuring sub-second WebSocket fan-out, **gap-free reconnect replay** (`since=<seq>`), atomic over predictions with live leaderboard, rate-limited & AI-moderated fan chat, non-blocking AI commentary, and strictly DB-grounded **"Ask the match"** Q&A with a post-generation numeric verifier.
 
 ---

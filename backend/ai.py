@@ -350,6 +350,7 @@ class AIService:
     def __init__(self) -> None:
         self.provider = settings.active_llm_provider
         self._http = httpx.AsyncClient(timeout=settings.llm_timeout_sec)
+        self._last_commentary_llm_ts: float = 0.0
 
     @property
     def configured_providers(self) -> list[str]:
@@ -473,10 +474,27 @@ class AIService:
         return None
 
     async def generate_commentary(self, ball: dict[str, Any]) -> str:
-        """One crisp line of commentary grounded solely in the delivery JSON."""
+        """One crisp line of commentary grounded solely in the delivery JSON.
+
+        Prioritizes LLM calls for high-impact events (wickets, 4s, 6s, no-balls)
+        and applies a lightweight cooldown on routine balls so free-tier LLM quota
+        stays fresh for interactive Ask the Match & chat moderation.
+        """
+        import time
+
         fallback = deterministic_commentary(ball)
         if not self.llm_enabled:
             return fallback
+
+        high_impact = (
+            bool(ball.get("is_wicket"))
+            or int(ball.get("batter_runs", 0)) >= 4
+            or ball.get("extra_type") == "no-ball"
+        )
+        now = time.monotonic()
+        if not high_impact and (now - self._last_commentary_llm_ts) < 12.0:
+            return fallback
+        self._last_commentary_llm_ts = now
 
         facts = {
             "seq": ball["seq"],
