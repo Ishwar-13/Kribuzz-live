@@ -8,7 +8,7 @@ const MATCH_ID = "demo";
 const SNAPSHOT_KEY = "krikbuzz_scorecard_snapshot_v1";
 const TOKEN_KEY = "krikbuzz_token";
 const USER_KEY = "krikbuzz_user";
-const THEME_KEY = "krikbuzz_theme_v1";
+const THEME_KEY = "krikbuzz_theme_v2";
 
 const THEMES = [
   { id: "stadium-emerald", name: "Stadium Emerald", cat: "dark", mode: "dark", swatches: ["#050a0e", "#0ea5e9", "#f59e0b", "#22c55e"], desc: "Floodlit emerald-carbon · BLR vs MUM" },
@@ -33,7 +33,7 @@ const THEMES = [
   { id: "broadcast-cinema", name: "Broadcast Cinema", cat: "layout", mode: "dark", swatches: ["#03060c", "#090f1d", "#00c2ff", "#ffb800"], desc: "Extra-large TV lower-third scorebug" },
 ];
 
-const DEFAULT_THEME = "sofascore-obsidian";
+const DEFAULT_THEME = "cricbuzz-day";
 let activeThemeFilter = "all";
 let lastScoreKey = "";
 
@@ -276,6 +276,39 @@ function spawnFloatingEmoji(emoji) {
   setTimeout(() => el.remove(), 1700);
 }
 
+function spawnConfetti(kind) {
+  const layer = $("confetti-layer");
+  if (!layer) return;
+  const palettes = {
+    six: ["#7c3aed", "#0284c7", "#38bdf8", "#a78bfa", "#fde047"],
+    four: ["#f59e0b", "#fbbf24", "#fde047", "#10b981"],
+    wicket: ["#e11d48", "#f43f5e", "#fda4af", "#0f172a"],
+  };
+  const colors = palettes[kind] || palettes.four;
+  const count = kind === "six" ? 24 : 14;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement("span");
+    p.className = "confetti-piece";
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+    const dist = 80 + Math.random() * 190;
+    p.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+    p.style.setProperty("--dy", `${Math.sin(angle) * dist * 0.55 - 35}px`);
+    p.style.setProperty("--rot", `${Math.floor(Math.random() * 540 - 270)}deg`);
+    p.style.background = colors[i % colors.length];
+    layer.appendChild(p);
+    setTimeout(() => p.remove(), 1250);
+  }
+}
+
+function updateGauge(rr) {
+  const arc = $("rr-gauge-arc");
+  if (!arc) return;
+  const circ = 138.2;
+  const pct = Math.max(0, Math.min(1, Number(rr || 0) / 18));
+  arc.style.strokeDashoffset = (circ * (1 - pct)).toFixed(1);
+  arc.style.stroke = rr >= 11 ? "#7c3aed" : rr >= 8 ? "#059669" : "#f59e0b";
+}
+
 function ballBadgeInfo(b) {
   if (b.is_wicket) return { token: "W", cls: "b-W" };
   if (b.extra_type === "wide") return { token: b.total_runs > 1 ? `${b.total_runs}wd` : "Wd", cls: "b-extra" };
@@ -386,6 +419,7 @@ function renderScoreboard(sc) {
   updateTicker(sc);
   $("score-overs").textContent = `(${cur.overs} ov)`;
   $("score-rr").textContent = Number(cur.run_rate).toFixed(2);
+  updateGauge(cur.run_rate);
   $("score-inn").textContent = sc.current_innings;
   $("score-max-ov").textContent = sc.max_overs;
   $("seq-badge").textContent = `seq #${state.lastSeq}`;
@@ -870,18 +904,21 @@ function connectWS() {
           void hero.offsetWidth;
           hero.classList.add("flash-wicket");
           showMomentBanner("wicket", "WICKET!");
+          spawnConfetti("wicket");
           playSfx("wicket");
         } else if (msg.batter_runs === 6) {
           hero.classList.remove("flash-wicket", "flash-four", "flash-six");
           void hero.offsetWidth;
           hero.classList.add("flash-six");
           showMomentBanner("six", "MASSIVE SIX!");
+          spawnConfetti("six");
           playSfx("six");
         } else if (msg.batter_runs === 4) {
           hero.classList.remove("flash-wicket", "flash-four", "flash-six");
           void hero.offsetWidth;
           hero.classList.add("flash-four");
           showMomentBanner("four", "CRACKING FOUR!");
+          spawnConfetti("four");
           playSfx("four");
         }
       }
@@ -1013,16 +1050,62 @@ function clearSession() {
   loadMyPredictions();
 }
 
+/* ---------------- Stage & Rail Tab Switchers ---------------- */
+function setStageTab(tab) {
+  document.querySelectorAll("[data-stage-tab]").forEach((b) => {
+    const active = b.dataset.stageTab === tab;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  $("pane-feed").hidden = tab !== "feed";
+  $("pane-scorecard").hidden = tab !== "scorecard";
+}
+
+function setRailTab(tab) {
+  document.querySelectorAll("[data-rail-tab]").forEach((b) => {
+    const active = b.dataset.railTab === tab;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  $("pane-predict").hidden = tab !== "predict";
+  $("pane-chat").hidden = tab !== "chat";
+  $("pane-ask").hidden = tab !== "ask";
+}
+
+function syncMobileView(tab) {
+  document.querySelectorAll(".mobile-nav button").forEach((b) => b.classList.toggle("active", b.dataset.nav === tab));
+  if (window.innerWidth >= 1024) {
+    if (tab === "feed" || tab === "scorecard") setStageTab(tab);
+    else setRailTab(tab);
+    return;
+  }
+  const isStage = tab === "feed" || tab === "scorecard";
+  $("main-stage").hidden = !isStage;
+  $("rail-stage").hidden = isStage;
+  if (isStage) setStageTab(tab);
+  else setRailTab(tab);
+}
+
 /* ---------------- Event Wiring ---------------- */
 function wireEvents() {
-  // Mobile tab nav
+  // Desktop stage & rail tabs
+  document.querySelectorAll("[data-stage-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => setStageTab(btn.dataset.stageTab));
+  });
+  document.querySelectorAll("[data-rail-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => setRailTab(btn.dataset.railTab));
+  });
+
+  // Mobile bottom nav
   document.querySelectorAll(".mobile-nav button").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const tab = btn.dataset.nav;
-      state.activeTab = tab;
-      document.querySelectorAll(".mobile-nav button").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("mobile-hidden", p.dataset.tab !== tab));
-    });
+    btn.addEventListener("click", () => syncMobileView(btn.dataset.nav));
+  });
+
+  window.addEventListener("resize", () => {
+    if (window.innerWidth >= 1024) {
+      $("main-stage").hidden = false;
+      $("rail-stage").hidden = false;
+    }
   });
 
   // Scorecard innings switch
@@ -1367,6 +1450,7 @@ async function boot() {
   applyTheme(localStorage.getItem(THEME_KEY) || DEFAULT_THEME);
   renderAuthUI();
   wireEvents();
+  if (window.innerWidth < 1024) syncMobileView("feed");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   $("offline-banner").hidden = navigator.onLine;
   await validateSessionOnBoot();

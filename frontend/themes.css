@@ -125,17 +125,18 @@ html[data-theme="high-contrast-dark"] {
   --bg-glow: #000000;
 }
 
-/* 13. Cricbuzz Crisp Day (Light Mode) */
+/* 13. Cricbuzz Crisp Day (Default Light Broadcast Mode) */
 html[data-theme="cricbuzz-day"] {
-  --bg: #f1f5f4; --bg-elev: #ffffff; --bg-card: #ffffff;
-  --bg-soft: #e6efec; --bg-hover: #d5e5df;
-  --border: #cbd5d1; --border-strong: #009270;
+  --bg: #f1f5f3; --bg-elev: #ffffff; --bg-card: #ffffff;
+  --bg-soft: #eef3f1; --bg-hover: #e1ebe6;
+  --header-bg: linear-gradient(135deg, #065f46 0%, #047857 55%, #059669 100%);
+  --header-fg: #ffffff;
+  --border: #dce5e0; --border-strong: #059669;
   --text: #0f172a; --text-soft: #1e293b; --text-muted: #475569; --text-dim: #64748b;
-  --blr: #0284c7; --mum: #d97706; --live: #009270; --sky: #0369a1; --gold: #b45309; --crimson: #dc2626;
-  --bg-glow: #f1f5f4;
-  --specular: rgba(255,255,255,0.4);
-  --shadow: 0 10px 28px rgba(15,23,42,0.1);
-  --shadow-card: 0 4px 14px rgba(15,23,42,0.06);
+  --blr: #0284c7; --mum: #d97706; --live: #059669; --sky: #0284c7; --gold: #d97706; --crimson: #e11d48;
+  --bg-glow: #f1f5f3;
+  --shadow: 0 18px 44px rgba(6,78,59,0.12), 0 4px 12px rgba(15,23,42,0.05);
+  --shadow-card: 0 6px 20px rgba(15,23,42,0.06);
 }
 
 /* 14. Lord's Pavilion Classic (Light Mode) */
