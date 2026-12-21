@@ -678,14 +678,15 @@ function renderFeed() {
   }
   const latest = [...state.balls].reverse().slice(0, 60);
   list.innerHTML = latest
-    .map((b) => {
+    .map((b, idx) => {
       const info = ballBadgeInfo(b);
       const cls = b.is_wicket ? "wicket" : b.batter_runs === 6 ? "six" : b.batter_runs === 4 ? "four" : "";
+      const animCls = idx === 0 ? "new-ball" : "";
       const commentary = b.commentary
         ? `<div class="feed-commentary">${escapeHtml(b.commentary)}</div>`
         : `<div class="feed-commentary pending">Generating AI commentary…</div>`;
       return `
-        <article class="feed-item ${cls}" data-seq="${b.seq}">
+        <article class="feed-item ${cls} ${animCls}" data-seq="${b.seq}">
           <div class="feed-left">
             <span class="ball-pill tabular ${info.cls}">${escapeHtml(info.token)}</span>
             <span class="feed-over tabular">${escapeHtml(b.ball_label)}</span>
@@ -1446,10 +1447,43 @@ async function validateSessionOnBoot() {
   }
 }
 
+function initMotionEffects() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  // 1) Cursor-tracking spotlight glow on Hero Scorebug
+  const hero = $("hero-card");
+  if (hero) {
+    hero.addEventListener("pointermove", (e) => {
+      const rect = hero.getBoundingClientRect();
+      hero.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
+      hero.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(1)}px`);
+    });
+  }
+
+  // 2) Magnetic spring pull on primary CTAs (desktop pointer devices)
+  if (window.matchMedia("(pointer: fine)").matches) {
+    document.querySelectorAll(".btn-primary, #auth-open-btn").forEach((btn) => {
+      btn.classList.add("magnetic");
+      btn.addEventListener("pointermove", (e) => {
+        const r = btn.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
+        const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
+        btn.style.setProperty("--mag-x", `${dx.toFixed(1)}px`);
+        btn.style.setProperty("--mag-y", `${dy.toFixed(1)}px`);
+      });
+      btn.addEventListener("pointerleave", () => {
+        btn.style.setProperty("--mag-x", "0px");
+        btn.style.setProperty("--mag-y", "0px");
+      });
+    });
+  }
+}
+
 async function boot() {
   applyTheme(localStorage.getItem(THEME_KEY) || DEFAULT_THEME);
   renderAuthUI();
   wireEvents();
+  initMotionEffects();
   if (window.innerWidth < 1024) syncMobileView("feed");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   $("offline-banner").hidden = navigator.onLine;
