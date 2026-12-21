@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=6" />
-  <link rel="stylesheet" href="/static/themes.css?v=6" />
+  <link rel="stylesheet" href="/static/styles.css?v=7" />
+  <link rel="stylesheet" href="/static/themes.css?v=7" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to live scoreboard</a>
@@ -31,21 +31,21 @@
         <span class="dot" aria-hidden="true"></span>
         <span id="conn-label">Connecting…</span>
       </span>
-      <button id="sound-btn" class="btn-sm btn-ghost" type="button" aria-pressed="false" title="Toggle stadium sound effects & commentary audio">
+      <button id="sound-btn" class="btn-sm btn-ghost icon-compact" type="button" aria-pressed="false" aria-label="Toggle sound effects" title="Stadium SFX & highlight audio">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-        <span id="sound-label">SFX Off</span>
+        <span id="sound-label" class="hide-narrow">SFX</span>
       </button>
-      <button id="push-btn" class="btn-sm btn-ghost" type="button" aria-pressed="false" title="Enable wicket push alerts">
+      <button id="push-btn" class="btn-sm btn-ghost icon-compact" type="button" aria-pressed="false" aria-label="Toggle wicket alerts" title="Wicket push alerts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span id="push-label">Alerts</span>
+        <span id="push-label" class="hide-narrow">Alerts</span>
       </button>
-      <button id="reconnect-demo-btn" class="btn-sm btn-ghost" type="button" title="Drop WebSocket briefly and replay missed balls via since=seq">
+      <button id="reconnect-demo-btn" class="btn-sm btn-ghost icon-compact" type="button" aria-label="Test reconnect replay" title="Drop WS for 3.5s and replay via since=seq">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        <span>Replay</span>
+        <span class="hide-narrow">Replay</span>
       </button>
-      <button id="themes-open-btn" class="btn-sm btn-gold" type="button" title="Browse 20 live UI/UX themes & layout modes">
+      <button id="themes-open-btn" class="btn-sm btn-ghost icon-compact" type="button" aria-label="Open 20 themes" title="UI/UX Theme Studio (20 presets · shortcut: T)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-        <span>Themes (20)</span>
+        <span class="hide-narrow">Themes</span>
       </button>
       <button id="reviewer-open-btn" class="btn-sm btn-accent" type="button" title="Live telemetry, contract endpoints & Swagger docs">
         Guide
@@ -417,6 +417,6 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/static/app.js?v=6"></script>
+  <script type="module" src="/static/app.js?v=7"></script>
 </body>
 </html>

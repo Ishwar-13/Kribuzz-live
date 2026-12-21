@@ -33,11 +33,12 @@ const THEMES = [
   { id: "broadcast-cinema", name: "Broadcast Cinema", cat: "layout", mode: "dark", swatches: ["#03060c", "#090f1d", "#00c2ff", "#ffb800"], desc: "Extra-large TV lower-third scorebug" },
 ];
 
+const DEFAULT_THEME = "sofascore-obsidian";
 let activeThemeFilter = "all";
 let lastScoreKey = "";
 
 function applyTheme(themeId) {
-  const t = THEMES.find((x) => x.id === themeId) || THEMES[0];
+  const t = THEMES.find((x) => x.id === themeId) || THEMES.find((x) => x.id === DEFAULT_THEME) || THEMES[0];
   document.documentElement.setAttribute("data-theme", t.id);
   document.documentElement.setAttribute("data-theme-mode", t.mode);
   localStorage.setItem(THEME_KEY, t.id);
@@ -47,7 +48,7 @@ function applyTheme(themeId) {
 function renderThemeGrid() {
   const grid = $("theme-grid");
   if (!grid) return;
-  const current = localStorage.getItem(THEME_KEY) || "stadium-emerald";
+  const current = localStorage.getItem(THEME_KEY) || DEFAULT_THEME;
   const list = activeThemeFilter === "all" ? THEMES : THEMES.filter((t) => t.cat === activeThemeFilter);
   grid.innerHTML = list
     .map(
@@ -1042,7 +1043,7 @@ function wireEvents() {
     state.soundEnabled = !state.soundEnabled;
     $("sound-btn").setAttribute("aria-pressed", String(state.soundEnabled));
     $("sound-btn").classList.toggle("btn-active-on", state.soundEnabled);
-    $("sound-label").textContent = state.soundEnabled ? "SFX On" : "SFX Off";
+    $("sound-label").textContent = state.soundEnabled ? "SFX On" : "SFX";
     if (state.soundEnabled) {
       ensureAudioCtx();
       playSfx("four");
@@ -1110,6 +1111,14 @@ function wireEvents() {
       if (!$("auth-modal").hidden) closeAuthModal();
       if (!$("reviewer-modal").hidden) $("reviewer-modal").hidden = true;
       if (!$("themes-modal").hidden) $("themes-modal").hidden = true;
+    } else if (
+      (e.key === "t" || e.key === "T") &&
+      !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName) &&
+      $("auth-modal").hidden &&
+      $("reviewer-modal").hidden
+    ) {
+      renderThemeGrid();
+      $("themes-modal").hidden = !$("themes-modal").hidden;
     }
   });
 
@@ -1355,7 +1364,7 @@ async function validateSessionOnBoot() {
 }
 
 async function boot() {
-  applyTheme(localStorage.getItem(THEME_KEY) || "stadium-emerald");
+  applyTheme(localStorage.getItem(THEME_KEY) || DEFAULT_THEME);
   renderAuthUI();
   wireEvents();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

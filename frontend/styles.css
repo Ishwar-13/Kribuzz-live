@@ -1310,3 +1310,86 @@ html[data-theme-mode="light"] .ticker-bar {
   line-height: 1.3;
 }
 
+/* =========================================================================
+   #1 Broadcast Pro Polish (Clean Topbar, ESPN Left-Accent Feed, GPU Pulse)
+   ========================================================================= */
+
+/* Hairline crisp editorial cards */
+.panel {
+  border-color: rgba(255, 255, 255, 0.08);
+  transition: border-color 0.2s ease;
+}
+html[data-theme-mode="light"] .panel {
+  border-color: var(--border);
+}
+
+/* ESPNcricinfo-signature left accent stripe for instant event scannability */
+.feed-item {
+  border-left: 3px solid transparent;
+}
+.feed-item.wicket {
+  border-left-color: var(--crimson);
+}
+.feed-item.six {
+  border-left-color: var(--violet);
+}
+.feed-item.four {
+  border-left-color: var(--gold);
+}
+
+/* GPU-only expanding live ring (zero box-shadow paint cost) */
+.conn-pill.live .dot {
+  position: relative;
+  animation: none;
+}
+.conn-pill.live .dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--live);
+  will-change: transform, opacity;
+  animation: gpuPulseRing 1.7s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes gpuPulseRing {
+  0% { transform: scale(1); opacity: 0.78; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+/* Compact uncluttered utility buttons on narrow laptops & phones */
+.icon-compact {
+  padding: 5px 8px;
+}
+@media (max-width: 900px) {
+  .hide-narrow {
+    display: none;
+  }
+}
+
+/* Subtle crisp elevation on interactive scoreboard header */
+.hero-card {
+  border-color: rgba(255, 255, 255, 0.11);
+}
+.score-row {
+  padding: 4px 0;
+}
+.team-crest {
+  letter-spacing: 0.04em;
+}
+
+/* Clean pill dock for reactions */
+.reactions-bar {
+  background: rgba(5, 10, 14, 0.45);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 5px;
+}
+html[data-theme-mode="light"] .reactions-bar {
+  background: var(--bg-soft);
+}
+.react-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 7px;
+}
+

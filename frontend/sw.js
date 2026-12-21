@@ -1,11 +1,11 @@
 /* Krikbuzz Live Service Worker: offline scorecard PWA + Web Push wicket notifications */
 
-const CACHE_NAME = "krikbuzz-live-v6";
+const CACHE_NAME = "krikbuzz-live-v7";
 const APP_SHELL = [
   "/",
-  "/static/styles.css?v=6",
-  "/static/themes.css?v=6",
-  "/static/app.js?v=6",
+  "/static/styles.css?v=7",
+  "/static/themes.css?v=7",
+  "/static/app.js?v=7",
   "/manifest.webmanifest",
   "/icon.svg",
 ];
