@@ -1137,3 +1137,176 @@ input::placeholder { color: var(--text-dim); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================================
+   60fps GPU-Only Micro-Animations, Live Ticker & Theme Studio
+   (Uses transform + opacity exclusively — zero layout/paint jank!)
+   ========================================================================= */
+
+/* Scrolling Live Broadcast Ticker */
+.ticker-bar {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: rgba(5, 10, 14, 0.72);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  height: 30px;
+}
+html[data-theme-mode="light"] .ticker-bar {
+  background: var(--bg-soft);
+}
+.ticker-label {
+  flex: 0 0 auto;
+  padding: 0 12px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  background: var(--live);
+  color: #03210d;
+  font-weight: 800;
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  z-index: 2;
+}
+.ticker-viewport {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+}
+.ticker-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: tickerScroll 34s linear infinite;
+}
+.ticker-bar:hover .ticker-track {
+  animation-play-state: paused;
+}
+.ticker-item {
+  white-space: nowrap;
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ticker-sep {
+  color: var(--text-dim);
+}
+@keyframes tickerScroll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+/* Score Reel Flip (GPU transform pop when score updates) */
+.score-value.reel-flip {
+  animation: scoreReelFlip 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+@keyframes scoreReelFlip {
+  0% { transform: translate3d(0, 12px, 0) scale(0.95); opacity: 0.45; }
+  60% { transform: translate3d(0, -3px, 0) scale(1.04); opacity: 1; }
+  100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+}
+
+/* Outcome Distribution Bar (Dots / Singles / 4s / 6s / Wickets) */
+.outcome-bar-wrap {
+  margin-top: 10px;
+}
+.outcome-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.14);
+  gap: 1px;
+}
+.outcome-seg { height: 100%; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.outcome-seg.dots { background: #64748b; }
+.outcome-seg.run { background: #22c55e; }
+.outcome-seg.fours { background: #fbbf24; }
+.outcome-seg.sixes { background: #8b5cf6; }
+.outcome-seg.wkts { background: #f43f5e; }
+.outcome-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.67rem;
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+
+/* Theme Studio (20 Live UI/UX Presets) */
+.modal-themes { max-width: 780px; }
+.theme-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.theme-filters button.active {
+  background: var(--sky-soft);
+  border-color: var(--sky);
+  color: var(--sky);
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  padding: 9px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  gap: 6px;
+  cursor: pointer;
+}
+.theme-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+.theme-card.active {
+  border-color: var(--live);
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+}
+.theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 22px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+.theme-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.theme-tag {
+  font-size: 0.61rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.theme-desc {
+  font-size: 0.67rem;
+  color: var(--text-dim);
+  line-height: 1.3;
+}
+

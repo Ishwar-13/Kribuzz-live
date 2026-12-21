@@ -1,0 +1,270 @@
+/* =========================================================================
+   Krikbuzz Live — 20 UI/UX Theme Presets (WCAG-Conscious Semantic Tokens)
+   Dark Broadcast (1-12) · Daylight / Light (13-17) · Layout Modes (18-20)
+   ========================================================================= */
+
+/* 1. Stadium Emerald (Default) — already defined in styles.css :root */
+html[data-theme="stadium-emerald"] {
+  --bg: #050a0e; --bg-elev: #0b141a; --bg-card: rgba(12,22,29,0.92);
+  --bg-soft: rgba(26,44,56,0.62); --bg-hover: rgba(38,63,79,0.78);
+  --border: rgba(148,197,214,0.14); --border-strong: rgba(148,197,214,0.28);
+  --text: #f8fafc; --text-soft: #cbd5e1; --text-muted: #94a3b8; --text-dim: #64748b;
+  --blr: #0ea5e9; --mum: #f59e0b; --live: #22c55e; --sky: #38bdf8; --gold: #fbbf24; --crimson: #f43f5e;
+  --bg-glow: radial-gradient(ellipse 80% 42% at 15% -6%, rgba(14,165,233,0.22), transparent 58%), radial-gradient(ellipse 75% 38% at 85% -4%, rgba(245,158,11,0.16), transparent 55%), linear-gradient(180deg, #071117 0%, #050a0e 35%, #04080b 100%);
+}
+
+/* 2. Sofascore Neon Obsidian */
+html[data-theme="sofascore-obsidian"] {
+  --bg: #0b0d14; --bg-elev: #141824; --bg-card: rgba(20,24,36,0.96);
+  --bg-soft: rgba(34,41,62,0.78); --bg-hover: rgba(48,58,86,0.9);
+  --border: rgba(148,163,184,0.15); --border-strong: rgba(56,232,163,0.38);
+  --text: #ffffff; --text-soft: #e2e8f0; --text-muted: #9ca3af; --text-dim: #6b7280;
+  --blr: #3b82f6; --mum: #00e676; --live: #00e676; --sky: #60a5fa; --gold: #facc15; --crimson: #ff3b6b;
+  --bg-glow: radial-gradient(ellipse 70% 35% at 20% 0%, rgba(59,130,246,0.18), transparent 60%), radial-gradient(ellipse 70% 35% at 80% 0%, rgba(0,230,118,0.12), transparent 60%), #0b0d14;
+}
+
+/* 3. ESPNcricinfo Midnight Editorial */
+html[data-theme="espn-midnight"] {
+  --bg: #0a101d; --bg-elev: #111b2e; --bg-card: rgba(17,27,46,0.95);
+  --bg-soft: rgba(30,45,74,0.75); --bg-hover: rgba(42,61,98,0.9);
+  --border: rgba(148,163,184,0.18); --border-strong: rgba(56,189,248,0.4);
+  --text: #f8fafc; --text-soft: #dbeafe; --text-muted: #93c5fd; --text-dim: #64748b;
+  --blr: #00a3e0; --mum: #f97316; --live: #22c55e; --sky: #38bdf8; --gold: #fb923c; --crimson: #ef4444;
+  --bg-glow: linear-gradient(180deg, #0d1629 0%, #0a101d 100%);
+}
+
+/* 4. IPL Championship Gold */
+html[data-theme="ipl-gold"] {
+  --bg: #0d0718; --bg-elev: #170f2b; --bg-card: rgba(23,15,43,0.94);
+  --bg-soft: rgba(48,30,82,0.68); --bg-hover: rgba(66,42,110,0.85);
+  --border: rgba(212,175,55,0.2); --border-strong: rgba(251,191,36,0.45);
+  --text: #fefce8; --text-soft: #e9d5ff; --text-muted: #c4b5fd; --text-dim: #8b5cf6;
+  --blr: #38bdf8; --mum: #fbbf24; --live: #34d399; --sky: #fbbf24; --gold: #fde047; --crimson: #fb7185;
+  --bg-glow: radial-gradient(ellipse 80% 40% at 50% -10%, rgba(251,191,36,0.2), transparent 60%), radial-gradient(ellipse 60% 40% at 10% 10%, rgba(139,92,246,0.22), transparent 60%), #0d0718;
+}
+
+/* 5. True OLED Carbon */
+html[data-theme="oled-carbon"] {
+  --bg: #000000; --bg-elev: #0e0e10; --bg-card: #121215;
+  --bg-soft: #1f1f24; --bg-hover: #2c2c34;
+  --border: rgba(255,255,255,0.12); --border-strong: rgba(255,255,255,0.28);
+  --text: #ffffff; --text-soft: #e4e4e7; --text-muted: #a1a1aa; --text-dim: #71717a;
+  --blr: #38bdf8; --mum: #fbbf24; --live: #22c55e; --sky: #38bdf8; --gold: #fbbf24; --crimson: #f43f5e;
+  --bg-glow: #000000;
+}
+
+/* 6. Cyber Arena (Esports Neon) */
+html[data-theme="cyber-pulse"] {
+  --bg: #070514; --bg-elev: #110c2a; --bg-card: rgba(17,12,42,0.92);
+  --bg-soft: rgba(38,24,84,0.7); --bg-hover: rgba(54,34,118,0.88);
+  --border: rgba(34,211,238,0.2); --border-strong: rgba(232,121,249,0.45);
+  --text: #f5f3ff; --text-soft: #cffafe; --text-muted: #a5b4fc; --text-dim: #6366f1;
+  --blr: #22d3ee; --mum: #e879f9; --live: #2dd4bf; --sky: #22d3ee; --gold: #f0abfc; --crimson: #fb7185;
+  --bg-glow: radial-gradient(ellipse 70% 38% at 15% 0%, rgba(34,211,238,0.2), transparent 60%), radial-gradient(ellipse 70% 38% at 85% 0%, rgba(232,121,249,0.18), transparent 60%), #070514;
+}
+
+/* 7. Crimson Rivalry */
+html[data-theme="crimson-clash"] {
+  --bg: #110709; --bg-elev: #1d0c10; --bg-card: rgba(29,12,16,0.94);
+  --bg-soft: rgba(58,20,28,0.72); --bg-hover: rgba(82,28,39,0.88);
+  --border: rgba(244,63,94,0.22); --border-strong: rgba(251,191,36,0.42);
+  --text: #fff1f2; --text-soft: #ffe4e6; --text-muted: #fda4af; --text-dim: #9f1239;
+  --blr: #fbbf24; --mum: #f43f5e; --live: #4ade80; --sky: #fbbf24; --gold: #fde047; --crimson: #fb7185;
+  --bg-glow: radial-gradient(ellipse 75% 42% at 50% -10%, rgba(244,63,94,0.26), transparent 62%), #110709;
+}
+
+/* 8. Star Sports Sapphire */
+html[data-theme="sapphire-tv"] {
+  --bg: #041024; --bg-elev: #081c3c; --bg-card: rgba(8,28,60,0.94);
+  --bg-soft: rgba(16,49,102,0.72); --bg-hover: rgba(24,68,136,0.88);
+  --border: rgba(96,165,250,0.22); --border-strong: rgba(251,146,60,0.5);
+  --text: #ffffff; --text-soft: #dbeafe; --text-muted: #93c5fd; --text-dim: #60a5fa;
+  --blr: #38bdf8; --mum: #fb923c; --live: #4ade80; --sky: #60a5fa; --gold: #fb923c; --crimson: #f87171;
+  --bg-glow: radial-gradient(ellipse 80% 42% at 50% 0%, rgba(37,99,235,0.34), transparent 60%), #041024;
+}
+
+/* 9. Swiss Mono Pro */
+html[data-theme="monochrome-pro"] {
+  --bg: #09090b; --bg-elev: #141417; --bg-card: #18181b;
+  --bg-soft: #27272a; --bg-hover: #3f3f46;
+  --border: rgba(255,255,255,0.14); --border-strong: rgba(255,255,255,0.32);
+  --text: #fafafa; --text-soft: #e4e4e7; --text-muted: #a1a1aa; --text-dim: #71717a;
+  --blr: #e4e4e7; --mum: #71717a; --live: #22c55e; --sky: #f4f4f5; --gold: #d4d4d8; --crimson: #f43f5e;
+  --bg-glow: #09090b;
+  --radius: 10px; --radius-sm: 6px; --radius-xs: 4px;
+}
+
+/* 10. Aurora Glass Teal */
+html[data-theme="aurora-teal"] {
+  --bg: #041517; --bg-elev: #092428; --bg-card: rgba(9,36,40,0.86);
+  --bg-soft: rgba(18,62,68,0.68); --bg-hover: rgba(26,86,94,0.85);
+  --border: rgba(45,212,191,0.2); --border-strong: rgba(94,234,212,0.45);
+  --text: #f0fdfa; --text-soft: #ccfbf1; --text-muted: #5eead4; --text-dim: #14b8a6;
+  --blr: #2dd4bf; --mum: #38bdf8; --live: #34d399; --sky: #5eead4; --gold: #fde047; --crimson: #fb7185;
+  --bg-glow: radial-gradient(ellipse 80% 45% at 30% -5%, rgba(45,212,191,0.24), transparent 60%), radial-gradient(ellipse 70% 40% at 80% 0%, rgba(56,189,248,0.18), transparent 60%), #041517;
+}
+
+/* 11. Floodlight Retro LED */
+html[data-theme="retro-scoreboard"] {
+  --bg: #120e0a; --bg-elev: #1d1610; --bg-card: #221911;
+  --bg-soft: #332518; --bg-hover: #473322;
+  --border: rgba(245,158,11,0.24); --border-strong: rgba(251,191,36,0.52);
+  --text: #fef3c7; --text-soft: #fde68a; --text-muted: #d97706; --text-dim: #92400e;
+  --blr: #fbbf24; --mum: #fb7185; --live: #84cc16; --sky: #fbbf24; --gold: #fcd34d; --crimson: #f87171;
+  --bg-glow: radial-gradient(ellipse 70% 35% at 50% 0%, rgba(245,158,11,0.16), transparent 60%), #120e0a;
+  --font-display: "JetBrains Mono", monospace;
+}
+
+/* 12. High Contrast Dark (WCAG AAA) */
+html[data-theme="high-contrast-dark"] {
+  --bg: #000000; --bg-elev: #000000; --bg-card: #000000;
+  --bg-soft: #1a1a1a; --bg-hover: #2e2e2e;
+  --border: #ffffff; --border-strong: #ffff00;
+  --text: #ffffff; --text-soft: #ffffff; --text-muted: #fef08a; --text-dim: #cbd5e1;
+  --blr: #00e5ff; --mum: #ffff00; --live: #00ff66; --sky: #00e5ff; --gold: #ffff00; --crimson: #ff3355;
+  --bg-glow: #000000;
+}
+
+/* 13. Cricbuzz Crisp Day (Light Mode) */
+html[data-theme="cricbuzz-day"] {
+  --bg: #f1f5f4; --bg-elev: #ffffff; --bg-card: #ffffff;
+  --bg-soft: #e6efec; --bg-hover: #d5e5df;
+  --border: #cbd5d1; --border-strong: #009270;
+  --text: #0f172a; --text-soft: #1e293b; --text-muted: #475569; --text-dim: #64748b;
+  --blr: #0284c7; --mum: #d97706; --live: #009270; --sky: #0369a1; --gold: #b45309; --crimson: #dc2626;
+  --bg-glow: #f1f5f4;
+  --specular: rgba(255,255,255,0.4);
+  --shadow: 0 10px 28px rgba(15,23,42,0.1);
+  --shadow-card: 0 4px 14px rgba(15,23,42,0.06);
+}
+
+/* 14. Lord's Pavilion Classic (Light Mode) */
+html[data-theme="lords-classic"] {
+  --bg: #f8f6ef; --bg-elev: #ffffff; --bg-card: #fffdf8;
+  --bg-soft: #ece7d8; --bg-hover: #dfd7c2;
+  --border: #d4cab0; --border-strong: #14532d;
+  --text: #14221b; --text-soft: #263d31; --text-muted: #4b5d53; --text-dim: #6b7b72;
+  --blr: #14532d; --mum: #881337; --live: #15803d; --sky: #166534; --gold: #a16207; --crimson: #9f1239;
+  --bg-glow: #f8f6ef;
+  --shadow: 0 10px 26px rgba(20,34,27,0.09);
+  --shadow-card: 0 3px 12px rgba(20,34,27,0.06);
+}
+
+/* 15. Sky Sports Daylight (Light Mode) */
+html[data-theme="sky-daylight"] {
+  --bg: #eef2f8; --bg-elev: #ffffff; --bg-card: #ffffff;
+  --bg-soft: #e2e8f0; --bg-hover: #cbd5e1;
+  --border: #cbd5e1; --border-strong: #0284c7;
+  --text: #0f172a; --text-soft: #1e293b; --text-muted: #475569; --text-dim: #64748b;
+  --blr: #0284c7; --mum: #ea580c; --live: #16a34a; --sky: #0369a1; --gold: #c2410c; --crimson: #e11d48;
+  --bg-glow: linear-gradient(180deg, #e0f2fe 0%, #eef2f8 30%);
+  --shadow: 0 10px 26px rgba(15,23,42,0.1);
+  --shadow-card: 0 3px 12px rgba(15,23,42,0.06);
+}
+
+/* 16. Test Match Linen (Warm Light Mode) */
+html[data-theme="solar-sand"] {
+  --bg: #f5f0e6; --bg-elev: #fffbf4; --bg-card: #fffcf6;
+  --bg-soft: #eae0cf; --bg-hover: #ddd0ba;
+  --border: #d6c8b2; --border-strong: #b45309;
+  --text: #271f17; --text-soft: #3f3124; --text-muted: #665240; --text-dim: #8b7560;
+  --blr: #0369a1; --mum: #b45309; --live: #15803d; --sky: #075985; --gold: #b45309; --crimson: #b91c1c;
+  --bg-glow: #f5f0e6;
+  --shadow: 0 10px 24px rgba(39,31,23,0.08);
+  --shadow-card: 0 3px 10px rgba(39,31,23,0.05);
+}
+
+/* 17. Sunlight AAA (High Contrast Light) */
+html[data-theme="high-contrast-light"] {
+  --bg: #ffffff; --bg-elev: #ffffff; --bg-card: #ffffff;
+  --bg-soft: #f1f5f9; --bg-hover: #e2e8f0;
+  --border: #000000; --border-strong: #000000;
+  --text: #000000; --text-soft: #000000; --text-muted: #1e293b; --text-dim: #334155;
+  --blr: #0044cc; --mum: #b45309; --live: #007722; --sky: #0044cc; --gold: #8a4200; --crimson: #b8001f;
+  --bg-glow: #ffffff;
+  --shadow: none; --shadow-card: none;
+}
+
+/* 18. Compact Pro Ticker (Flashscore-style density) */
+html[data-theme="compact-ticker"] {
+  --bg: #080d12; --bg-elev: #0f171f; --bg-card: #111b24;
+  --bg-soft: #1b2836; --bg-hover: #253649;
+  --border: rgba(148,163,184,0.16); --border-strong: rgba(34,197,94,0.45);
+  --text: #f8fafc; --text-soft: #cbd5e1; --text-muted: #94a3b8; --text-dim: #64748b;
+  --blr: #38bdf8; --mum: #f59e0b; --live: #22c55e; --sky: #38bdf8; --gold: #fbbf24; --crimson: #f43f5e;
+  --radius: 8px; --radius-sm: 6px; --radius-xs: 4px;
+  --bg-glow: #080d12;
+}
+html[data-theme="compact-ticker"] .panel-body { padding: 9px 11px; }
+html[data-theme="compact-ticker"] .feed-item { padding: 6px 8px; gap: 8px; }
+html[data-theme="compact-ticker"] .data-table td { padding: 4px 4px; font-size: 0.75rem; }
+
+/* 19. Zen Editorial (Airy Soft) */
+html[data-theme="minimal-zen"] {
+  --bg: #0f1419; --bg-elev: #151c24; --bg-card: rgba(21,28,36,0.9);
+  --bg-soft: rgba(35,46,59,0.65); --bg-hover: rgba(49,64,82,0.8);
+  --border: rgba(148,163,184,0.12); --border-strong: rgba(148,163,184,0.24);
+  --text: #e6edf3; --text-soft: #c9d1d9; --text-muted: #8b949e; --text-dim: #6e7681;
+  --blr: #58a6ff; --mum: #d29922; --live: #3fb950; --sky: #58a6ff; --gold: #e3b341; --crimson: #f85149;
+  --radius: 22px; --radius-sm: 14px; --radius-xs: 10px;
+  --bg-glow: #0f1419;
+}
+html[data-theme="minimal-zen"] .panel-body { padding: 18px 20px; }
+html[data-theme="minimal-zen"] .hero-card { padding: 24px 26px; }
+
+/* 20. Broadcast Cinema (TV Lower-Third Drama) */
+html[data-theme="broadcast-cinema"] {
+  --bg: #03060c; --bg-elev: #090f1d; --bg-card: rgba(9,15,29,0.94);
+  --bg-soft: rgba(19,32,60,0.78); --bg-hover: rgba(29,48,88,0.92);
+  --border: rgba(56,189,248,0.22); --border-strong: rgba(251,191,36,0.52);
+  --text: #ffffff; --text-soft: #e0f2fe; --text-muted: #93c5fd; --text-dim: #60a5fa;
+  --blr: #00c2ff; --mum: #ffb800; --live: #00e676; --sky: #00c2ff; --gold: #ffb800; --crimson: #ff2d55;
+  --bg-glow: radial-gradient(ellipse 90% 45% at 50% -10%, rgba(0,194,255,0.26), transparent 60%), radial-gradient(ellipse 70% 40% at 90% 100%, rgba(255,184,0,0.12), transparent 60%), #03060c;
+}
+html[data-theme="broadcast-cinema"] .score-value { font-size: clamp(2.8rem, 6.5vw, 4.1rem); letter-spacing: -0.05em; }
+
+/* Apply theme background & light-mode contrast overrides cleanly */
+body { background: var(--bg-glow, var(--bg)) !important; background-attachment: fixed; }
+
+html[data-theme-mode="light"] .topbar {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.08);
+}
+html[data-theme-mode="light"] .brand-title {
+  background: none;
+  color: var(--text);
+}
+html[data-theme-mode="light"] .hero-card {
+  background: linear-gradient(115deg, rgba(2,132,199,0.09) 0%, var(--bg-card) 42%, var(--bg-card) 58%, rgba(217,119,6,0.09) 100%);
+}
+html[data-theme-mode="light"] .feed-item,
+html[data-theme-mode="light"] .chat-msg,
+html[data-theme-mode="light"] .pred-row,
+html[data-theme-mode="light"] .crease-tile,
+html[data-theme-mode="light"] .manhattan-wrap,
+html[data-theme-mode="light"] .telemetry-tile,
+html[data-theme-mode="light"] .contract-row,
+html[data-theme-mode="light"] .demo-creds {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+html[data-theme-mode="light"] .feed-commentary { color: var(--text-soft); }
+html[data-theme-mode="light"] .crease-stat { color: var(--text); }
+html[data-theme-mode="light"] .chip { background: var(--bg-soft); color: var(--text-soft); }
+html[data-theme-mode="light"] .chase-bar { color: #78350f; background: #fef3c7; border-color: #f59e0b; }
+html[data-theme-mode="light"] input[type="text"],
+html[data-theme-mode="light"] input[type="email"],
+html[data-theme-mode="light"] input[type="password"] {
+  background: #ffffff;
+  color: #0f172a;
+}
+html[data-theme-mode="light"] .mobile-nav {
+  background: rgba(255, 255, 255, 0.96);
+}
+html[data-theme-mode="light"] .toast {
+  background: #ffffff;
+  color: #0f172a;
+}
+html[data-theme-mode="light"] body::before {
+  display: none;
+}
