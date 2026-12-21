@@ -27,6 +27,11 @@
   box-sizing: border-box;
 }
 
+/* Always respect the HTML hidden attribute even when author styles set display: flex/grid */
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -462,8 +467,10 @@ button:disabled {
   flex-direction: column;
   gap: 5px;
   margin: 8px 0 12px;
-  max-height: 210px;
+  max-height: 260px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
 .contract-row {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
