@@ -155,8 +155,42 @@ function renderScoreboard(sc) {
     chaseBar.hidden = true;
   }
 
-  // Recent ball pills
+  // Live crease duo & current bowler
   const activeInn = sc.current_innings === 2 && sc.innings_2 ? sc.innings_2 : sc.innings_1;
+  const creaseBar = $("crease-bar");
+  const tiles = [];
+  if (activeInn?.striker) {
+    const s = activeInn.striker;
+    tiles.push(`
+      <div class="crease-tile striker">
+        <div><span class="crease-role">Striker *</span><span class="crease-name">${escapeHtml(s.name)}</span></div>
+        <span class="crease-stat">${s.runs} (${s.balls})</span>
+      </div>`);
+  }
+  if (activeInn?.non_striker) {
+    const ns = activeInn.non_striker;
+    tiles.push(`
+      <div class="crease-tile">
+        <div><span class="crease-role">Non-Striker</span><span class="crease-name">${escapeHtml(ns.name)}</span></div>
+        <span class="crease-stat">${ns.runs} (${ns.balls})</span>
+      </div>`);
+  }
+  if (activeInn?.current_bowler) {
+    const bw = activeInn.current_bowler;
+    tiles.push(`
+      <div class="crease-tile">
+        <div><span class="crease-role">Bowler</span><span class="crease-name">${escapeHtml(bw.name)}</span></div>
+        <span class="crease-stat">${bw.wickets}-${bw.runs} (${escapeHtml(bw.overs)})</span>
+      </div>`);
+  }
+  if (tiles.length) {
+    creaseBar.hidden = false;
+    creaseBar.innerHTML = tiles.join("");
+  } else {
+    creaseBar.hidden = true;
+  }
+
+  // Recent ball pills
   const recent = activeInn?.recent_balls || [];
   const strip = $("recent-balls");
   if (!recent.length) {
@@ -230,6 +264,8 @@ function renderScorecardTable() {
         .join(" · ")
     : "None";
 
+  const manhattanSvg = renderManhattanSvg(inn.overs_breakdown || [], inn.max_overs || 6);
+
   $("scorecard-body").innerHTML = `
     <div class="section-label">${escapeHtml(inn.batting_team_name)} · ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)})</div>
     <table class="data-table">
@@ -239,6 +275,7 @@ function renderScorecardTable() {
     <div style="font-size:0.74rem;color:var(--text-muted);margin-top:8px;">
       Extras: <strong>${inn.extras}</strong> (wd ${inn.extras_breakdown.wide}, nb ${inn.extras_breakdown["no-ball"]}, b ${inn.extras_breakdown.bye}, lb ${inn.extras_breakdown["leg-bye"]})
     </div>
+    ${manhattanSvg}
     <div class="section-label" style="margin-top:14px;">Bowling · ${escapeHtml(inn.bowling_team_name)}</div>
     <table class="data-table">
       <thead><tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr></thead>
@@ -247,6 +284,55 @@ function renderScorecardTable() {
     <div class="section-label" style="margin-top:12px;">Fall of Wickets</div>
     <div style="font-size:0.75rem;color:var(--text-muted);">${fowText}</div>
   `;
+}
+
+function renderManhattanSvg(overs, maxOvers) {
+  if (!overs.length) return "";
+  const w = 360;
+  const h = 112;
+  const padL = 24;
+  const padB = 22;
+  const padT = 16;
+  const plotW = w - padL - 10;
+  const plotH = h - padB - padT;
+  const slots = Math.max(maxOvers, overs.length);
+  const maxRuns = Math.max(12, ...overs.map((o) => o.runs));
+  const barW = Math.min(34, (plotW / slots) * 0.62);
+  const stepX = plotW / slots;
+
+  const bars = overs
+    .map((o, i) => {
+      const x = padL + i * stepX + (stepX - barW) / 2;
+      const bh = Math.max(4, (o.runs / maxRuns) * plotH);
+      const y = padT + (plotH - bh);
+      const fill = o.bucket === "11+" ? "#38bdf8" : o.bucket === "6-10" ? "#10b981" : "#64748b";
+      const hasWkt = (o.events || []).includes("W");
+      const wktDot = hasWkt
+        ? `<circle cx="${(x + barW / 2).toFixed(1)}" cy="${Math.max(7, y - 8).toFixed(1)}" r="3.5" fill="#ef4444" />`
+        : "";
+      return `
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}" opacity="0.9">
+          <title>Over ${o.over}: ${o.runs} runs (${o.bucket})</title>
+        </rect>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${(h - 7).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="9">Ov ${o.over}</text>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 2).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700">${hasWkt ? "" : o.runs}</text>
+        ${wktDot}`;
+    })
+    .join("");
+
+  return `
+    <div class="manhattan-wrap">
+      <div class="manhattan-title">
+        <span>Over-by-Over Runs</span>
+        <span><span style="color:#64748b">■</span> 0-5 &nbsp; <span style="color:#10b981">■</span> 6-10 &nbsp; <span style="color:#38bdf8">■</span> 11+ &nbsp; <span style="color:#ef4444">●</span> Wkt</span>
+      </div>
+      <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Over by over runs chart">
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 8}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.28)" stroke-width="1" />
+        <text x="${padL - 5}" y="${padT + 6}" text-anchor="end" fill="#64748b" font-size="8">${maxRuns}</text>
+        <text x="${padL - 5}" y="${padT + plotH}" text-anchor="end" fill="#64748b" font-size="8">0</text>
+        ${bars}
+      </svg>
+    </div>`;
 }
 
 function renderFeed() {
@@ -651,6 +737,46 @@ function wireEvents() {
     }
   });
 
+  // Demo credential quick-fill buttons for reviewers
+  $("fill-fan-btn").addEventListener("click", () => {
+    openAuthModal("login");
+    $("auth-email").value = "fan@krikbuzz.live";
+    $("auth-password").value = "Fan@Krikbuzz2026";
+  });
+  $("fill-admin-btn").addEventListener("click", () => {
+    openAuthModal("login");
+    $("auth-email").value = "admin@krikbuzz.live";
+    $("auth-password").value = "Admin@Krikbuzz2026";
+  });
+
+  // Reviewer Guide & live telemetry modal
+  const openReviewerModal = async () => {
+    $("reviewer-modal").hidden = false;
+    try {
+      const h = await apiFetch("/api/health");
+      $("telemetry-grid").innerHTML = `
+        <div class="telemetry-tile"><span class="k">API Status</span><span class="v">${escapeHtml(h.status)}</span></div>
+        <div class="telemetry-tile"><span class="k">Instance ID</span><span class="v">${escapeHtml(h.instance_id || "single")}</span></div>
+        <div class="telemetry-tile"><span class="k">Database</span><span class="v">${escapeHtml(h.db_mode || "sqlite-wal")}</span></div>
+        <div class="telemetry-tile"><span class="k">Redis Pub/Sub</span><span class="v">${h.redis_pubsub ? "active" : "in-process"}</span></div>
+        <div class="telemetry-tile"><span class="k">LLM Provider</span><span class="v">${escapeHtml(h.llm_provider || "deterministic")}</span></div>
+        <div class="telemetry-tile"><span class="k">WS Clients</span><span class="v">${escapeHtml(h.ws_connections ?? 0)} live</span></div>
+      `;
+    } catch (err) {
+      $("telemetry-grid").innerHTML = `<div class="inline-msg error">Failed to read telemetry: ${escapeHtml(err.message)}</div>`;
+    }
+  };
+  $("reviewer-open-btn").addEventListener("click", openReviewerModal);
+  $("reviewer-close-btn").addEventListener("click", () => {
+    $("reviewer-modal").hidden = true;
+  });
+  $("reviewer-modal").addEventListener("click", (e) => {
+    if (e.target === $("reviewer-modal")) $("reviewer-modal").hidden = true;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("reviewer-modal").hidden) $("reviewer-modal").hidden = true;
+  });
+
   // Auth modal
   $("auth-open-btn").addEventListener("click", () => openAuthModal("login"));
   $("auth-close-btn").addEventListener("click", closeAuthModal);
@@ -935,6 +1061,18 @@ function wireEvents() {
   }, 25000);
 }
 
+async function validateSessionOnBoot() {
+  if (!state.token) return;
+  try {
+    const data = await apiFetch("/api/auth/me");
+    state.user = data.user;
+    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+    renderAuthUI();
+  } catch (err) {
+    if (err.status === 401) clearSession();
+  }
+}
+
 /* ---------------- Boot ---------------- */
 async function boot() {
   renderAuthUI();
@@ -945,6 +1083,7 @@ async function boot() {
   }
 
   $("offline-banner").hidden = navigator.onLine;
+  await validateSessionOnBoot();
   await loadInitialData();
   connectWS();
 }

@@ -8,6 +8,9 @@
   <title>Krikbuzz Live — AI Cricket Match Centre</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -27,8 +30,11 @@
         <span class="dot" aria-hidden="true"></span>
         <span id="conn-label">Connecting…</span>
       </span>
+      <button id="reviewer-open-btn" class="btn-sm btn-ghost" type="button" title="System telemetry, API contract & OpenAPI docs">
+        Reviewer Guide
+      </button>
       <button id="reconnect-demo-btn" class="btn-sm btn-ghost" type="button" title="Drop WebSocket briefly and replay missed balls via since=seq">
-        Replay test
+        Replay Test
       </button>
       <button id="push-btn" class="btn-sm" type="button" aria-pressed="false" title="Enable wicket push alerts">
         Alerts
@@ -76,6 +82,8 @@
       </div>
 
       <div id="chase-bar" class="chase-bar" hidden></div>
+
+      <div id="crease-bar" class="crease-bar" aria-label="Current batters and bowler" hidden></div>
 
       <div class="recent-strip" aria-label="Recent deliveries">
         <span class="strip-label">Recent</span>
@@ -269,6 +277,39 @@
       <div class="demo-creds">
         <div><strong>Demo Fan:</strong> fan@krikbuzz.live / Fan@Krikbuzz2026</div>
         <div><strong>Demo Admin:</strong> admin@krikbuzz.live / Admin@Krikbuzz2026</div>
+        <div class="quick-fill-row">
+          <button id="fill-fan-btn" type="button" class="btn-sm">Fill Demo Fan</button>
+          <button id="fill-admin-btn" type="button" class="btn-sm btn-accent">Fill Demo Admin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reviewer Guide & Telemetry Modal -->
+  <div id="reviewer-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reviewer-modal-title" hidden>
+    <div class="modal modal-wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 id="reviewer-modal-title" style="margin:0;">Reviewer Guide &amp; Live Telemetry</h2>
+        <button id="reviewer-close-btn" type="button" class="btn-sm btn-ghost" aria-label="Close reviewer guide">Close</button>
+      </div>
+      <div id="telemetry-grid" class="reviewer-grid">
+        <div class="telemetry-tile"><span class="k">Status</span><span class="v">Loading…</span></div>
+      </div>
+      <div class="section-label">Required Contract Endpoints</div>
+      <div class="contract-list">
+        <div class="contract-row"><span class="method">GET</span><span>/api/health</span></div>
+        <div class="contract-row"><span class="method post">POST</span><span>/api/auth/signup · /api/auth/login (Bearer JWT)</span></div>
+        <div class="contract-row"><span class="method">GET</span><span>/api/matches · /api/matches/:id/balls?since=&lt;seq&gt;</span></div>
+        <div class="contract-row"><span class="method ws">WS</span><span>/ws?matchId=&lt;id&gt;&amp;since=&lt;seq&gt; (replay buffer + live)</span></div>
+        <div class="contract-row"><span class="method post">POST</span><span>/api/matches/:id/predictions (0-5 | 6-10 | 11+)</span></div>
+        <div class="contract-row"><span class="method">GET</span><span>/api/matches/:id/leaderboard</span></div>
+        <div class="contract-row"><span class="method post">POST</span><span>/api/matches/:id/chat (5/10s → 429; abuse → 422)</span></div>
+        <div class="contract-row"><span class="method post">POST</span><span>/api/matches/:id/ask (grounded DB Q&amp;A)</span></div>
+        <div class="contract-row"><span class="method post">POST</span><span>/api/matches/:id/simulate (admin only)</span></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <a href="/docs" target="_blank" rel="noopener" class="btn btn-sm btn-accent" style="text-decoration:none;">Open Swagger API Docs (/docs)</a>
+        <a href="/api/health" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;">Inspect /api/health</a>
       </div>
     </div>
   </div>

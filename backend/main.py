@@ -126,6 +126,8 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if settings.environment.lower() == "production" and settings.jwt_secret.startswith("dev-only"):
+            logger.warning("SECURITY WARNING: Default JWT_SECRET detected in production! Set a strong JWT_SECRET env var.")
         db = Database(path=sqlite_path or settings.sqlite_path)
         db.ensure_demo_match(max_overs=settings.demo_overs_per_innings)
         _seed_accounts(db)
@@ -187,9 +189,12 @@ def create_app(
     async def health(request: Request) -> dict[str, Any]:
         return {
             "status": "ok",
+            "instance_id": request.app.state.ws_hub.instance_id,
             "llm_provider": request.app.state.ai_service.provider,
             "redis_pubsub": request.app.state.ws_hub.redis_active,
+            "db_mode": "postgres" if settings.use_postgres else "sqlite-wal",
             "ws_connections": request.app.state.ws_hub.connection_count(),
+            "simulator_interval_sec": settings.simulator_interval_sec,
         }
 
     # ------------------------------------------------------------------

@@ -363,6 +363,132 @@ button:disabled {
   font-weight: 600;
 }
 
+.crease-bar {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+.crease-tile {
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+.crease-tile.striker {
+  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.06);
+}
+.crease-role {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+.crease-name {
+  font-weight: 700;
+  color: var(--text);
+}
+.crease-stat {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.77rem;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.manhattan-wrap {
+  margin-top: 12px;
+  padding: 10px 10px 6px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.45);
+  border: 1px solid var(--border);
+}
+.manhattan-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+.mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.quick-fill-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.reviewer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.telemetry-tile {
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.telemetry-tile .k {
+  font-size: 0.66rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: block;
+}
+.telemetry-tile .v {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #6ee7b7;
+}
+.contract-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0 12px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.contract-row {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.7rem;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid var(--border);
+  color: #cbd5e1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.contract-row .method {
+  font-weight: 800;
+  color: var(--cyan);
+  min-width: 38px;
+}
+.contract-row .method.post { color: var(--emerald); }
+.contract-row .method.ws { color: var(--amber); }
+
+.modal-wide {
+  max-width: 560px;
+}
+
 .recent-strip {
   margin-top: 12px;
   padding-top: 12px;

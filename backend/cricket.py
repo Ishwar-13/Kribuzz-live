@@ -287,6 +287,14 @@ def build_innings_scorecard(
             if next_ov <= max_overs:
                 next_predictable_over = next_ov
 
+    # Track active crease duo & current bowler from latest ball in innings
+    current_batter_name = balls[-1].get("batter") if balls else None
+    current_bowler_name = balls[-1].get("bowler") if balls else None
+    not_out_batters = [b for b in batters.values() if not b["out"]]
+    striker_card = batters.get(current_batter_name) if current_batter_name and not batters.get(current_batter_name, {}).get("out") else (not_out_batters[0] if not_out_batters else None)
+    non_striker_card = next((b for b in not_out_batters if striker_card and b["name"] != striker_card["name"]), None)
+    current_bowler_card = bowlers.get(current_bowler_name) if current_bowler_name else (bowler_list[0] if bowler_list else None)
+
     return {
         "batting_team": batting_team,
         "batting_team_name": TEAMS.get(batting_team, {}).get("name", batting_team),
@@ -312,6 +320,9 @@ def build_innings_scorecard(
         "next_predictable_over": next_predictable_over,
         "batters": batter_list,
         "bowlers": bowler_list,
+        "striker": striker_card,
+        "non_striker": non_striker_card,
+        "current_bowler": current_bowler_card,
         "top_scorer": batter_list[0] if batter_list else None,
         "best_bowler": bowler_list[0] if bowler_list else None,
         "fall_of_wickets": fow,

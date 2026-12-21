@@ -87,6 +87,12 @@ def test_numeric_grounding_verifier_catches_invented_stats():
     assert "152" in bad2
     assert "98" in bad2
 
+    # Tighten check: invented 20 or 100 must be flagged when not in facts
+    ok3, bad3 = verify_numbers_grounded("He hit 20 boundaries in a 100-run stand.", facts)
+    assert ok3 is False
+    assert "20" in bad3
+    assert "100" in bad3
+
 
 def test_moderation_rules():
     assert rule_based_moderate("What a fantastic six!!")[0] is True

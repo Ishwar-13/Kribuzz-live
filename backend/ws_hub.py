@@ -119,13 +119,23 @@ class WSHub:
         self._rooms.setdefault(match_id, set()).add(conn)
 
         try:
-            # Send initial replay metadata/sync frame
-            missed_balls = db.get_balls_since(match_id, since)
-            for ball in missed_balls:
-                await self._send_json(conn, ball)
-                seq = int(ball.get("seq", 0))
-                if seq > conn.last_sent_seq:
-                    conn.last_sent_seq = seq
+            # Paginate replay reads so even long-running demo matches never drop missed balls
+            cursor = since
+            replayed_count = 0
+            batch_size = 500
+            while True:
+                batch = db.get_balls_since(match_id, cursor, limit=batch_size)
+                if not batch:
+                    break
+                for ball in batch:
+                    await self._send_json(conn, ball)
+                    seq = int(ball.get("seq", 0))
+                    if seq > conn.last_sent_seq:
+                        conn.last_sent_seq = seq
+                    cursor = seq
+                    replayed_count += 1
+                if len(batch) < batch_size:
+                    break
 
             # Drain any live messages that arrived while we queried/sent missed balls
             while conn.buffer:
@@ -145,7 +155,7 @@ class WSHub:
                 {
                     "type": "sync",
                     "match_id": match_id,
-                    "replayed_count": len(missed_balls),
+                    "replayed_count": replayed_count,
                     "last_seq": conn.last_sent_seq,
                     "viewers": self.connection_count(match_id),
                 },

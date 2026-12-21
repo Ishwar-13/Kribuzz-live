@@ -116,10 +116,14 @@ class MatchSimulator:
                 st.next_batter_idx = min(st.next_batter_idx + 1, 10)
             if is_legal_ball(extra_type):
                 st.legal_balls += 1
-                if bat_runs % 2 == 1 and extra_type == "none":
+                # Strike rotates on odd runs for normal deliveries, byes, and leg-byes
+                if extra_type in ("none", "bye", "leg-bye") and total % 2 == 1:
                     st.striker_idx, st.non_striker_idx = st.non_striker_idx, st.striker_idx
+                # End of over swaps striker and non-striker
                 if st.legal_balls % 6 == 0:
                     st.striker_idx, st.non_striker_idx = st.non_striker_idx, st.striker_idx
+            elif extra_type == "no-ball" and bat_runs % 2 == 1:
+                st.striker_idx, st.non_striker_idx = st.non_striker_idx, st.striker_idx
         return st
 
     async def step_match(self, match_id: str, custom: dict[str, Any] | None = None) -> bool:

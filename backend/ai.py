@@ -53,7 +53,8 @@ UNANSWERABLE_KEYWORDS = (
 )
 
 _NUMBER_RE = re.compile(r"\b\d+(?:\.\d+)?\b")
-_TRIVIAL_ALLOWED_NUMS = {"0", "1", "2", "3", "4", "6", "10", "11", "20", "100"}
+# Keep trivial constants strictly minimal so invented stats like 11, 20, or 100 are caught
+_TRIVIAL_ALLOWED_NUMS = {"0", "1", "2", "3", "4", "6"}
 
 
 def extract_allowed_numbers(data: Any) -> set[str]:
@@ -247,6 +248,39 @@ def deterministic_ask_answer(question: str, facts: dict[str, Any]) -> tuple[str,
             False,
             ["fours", "sixes"],
         )
+
+    # Specific over query (e.g., "over 1", "innings 1 over 2")
+    over_match = re.search(r"\bover\s*(\d+)\b", q)
+    if over_match:
+        target_ov = int(over_match.group(1))
+        inn_match = re.search(r"\binnings\s*([12])\b", q)
+        if inn_match:
+            chosen_num = int(inn_match.group(1))
+            cur = inn2 if chosen_num == 2 and inn2 else inn1
+        else:
+            # Prefer current innings if it has that over; otherwise fall back to innings 1 during break
+            cur_num = facts["current_innings"]
+            cur = inn2 if cur_num == 2 and inn2 else inn1
+            chosen_num = cur_num
+            if not any(o["over"] == target_ov for o in cur["overs_breakdown"]) and chosen_num == 2:
+                cur = inn1
+                chosen_num = 1
+        ov_entry = next((o for o in cur["overs_breakdown"] if o["over"] == target_ov), None)
+        if not ov_entry:
+            return f"Over {target_ov} has not been bowled yet in innings {chosen_num}.", False, ["overs_breakdown"]
+        status_word = "completed" if ov_entry["complete"] else "in progress"
+        events_str = ", ".join(ov_entry["events"])
+        return (
+            f"Innings {chosen_num}, over {target_ov} ({status_word}): "
+            f"{ov_entry['runs']} runs (bucket {ov_entry['bucket']}). Deliveries: {events_str}.",
+            False,
+            ["overs_breakdown"],
+        )
+
+    # Dot balls query
+    if "dot" in q:
+        cur = inn2 if facts["current_innings"] == 2 and inn2 else inn1
+        return f"Innings {facts['current_innings']} has {cur['dots']} dot balls so far.", False, ["dots"]
 
     # Last balls / recent over
     if any(k in q for k in ("last ball", "last over", "recent", "what happened", "last 6")):

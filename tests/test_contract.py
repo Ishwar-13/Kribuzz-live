@@ -187,3 +187,110 @@ def test_ask_the_match_grounded_and_refuses_unknown(client: TestClient):
     refusal = client.post("/api/matches/demo/ask", json={"question": "What is the weather tomorrow?"})
     assert refusal.status_code == 200
     assert refusal.json()["refused"] is True
+
+
+def test_realtime_chat_ws_fanout_and_blocked_message_not_broadcast(client: TestClient):
+    fan = _signup(client, "wsfan@test.com", "Pass1234", "WS Fan")
+    headers = {"Authorization": f"Bearer {fan['token']}"}
+
+    with client.websocket_connect("/ws?matchId=demo&since=0") as ws:
+        sync = ws.receive_json()
+        assert sync["type"] == "sync"
+
+        # Abusive message must be blocked (422) and NEVER emitted over WS
+        assert client.post("/api/matches/demo/chat", json={"text": "go kill yourself"}, headers=headers).status_code == 422
+
+        # Clean message must arrive immediately over WS
+        ok = client.post("/api/matches/demo/chat", json={"text": "What a cracker of a match!"}, headers=headers)
+        assert ok.status_code == 201
+        frame = ws.receive_json()
+        assert frame["type"] == "chat"
+        assert frame["text"] == "What a cracker of a match!"
+        assert frame["user_name"] == "WS Fan"
+
+
+def test_innings_summary_3_highlights_and_monotonic_seq(client: TestClient):
+    admin = _login(client, settings.admin_email, settings.admin_password)
+    admin_headers = {"Authorization": f"Bearer {admin['token']}"}
+
+    # Bowl 6 complete overs (36 legal balls) for innings 1
+    for _ in range(36):
+        r = client.post("/api/matches/demo/simulate", json={"batter_runs": 1}, headers=admin_headers)
+        assert r.status_code == 200
+
+    # Wait briefly for async innings summary task to persist
+    import time
+
+    summary = None
+    for _ in range(20):
+        detail = client.get("/api/matches/demo").json()
+        if detail.get("summaries"):
+            summary = detail["summaries"][0]
+            break
+        time.sleep(0.05)
+
+    assert summary is not None, "Expected AI innings summary (G2) after innings 1 ended"
+    assert summary["innings"] == 1
+    assert len(summary["highlights"]) == 3
+
+    # Over query works accurately
+    over_ans = client.post("/api/matches/demo/ask", json={"question": "How many runs in over 1?"})
+    assert over_ans.status_code == 200
+    assert "6 runs" in over_ans.json()["answer"]
+
+    # Check monotonic seq persists into innings 2
+    balls_r = client.get("/api/matches/demo/balls?since=35").json()["balls"]
+    assert balls_r[0]["seq"] == 36
+    next_r = client.post("/api/matches/demo/simulate", json={"batter_runs": 4}, headers=admin_headers)
+    assert next_r.json()["last_seq"] == 37
+
+
+@pytest.mark.asyncio
+async def test_ws_buffer_during_replay_no_gaps_no_duplicates():
+    import json
+    from backend.ws_hub import WSHub
+
+    class FakeWS:
+        def __init__(self):
+            self.sent = []
+            self.accepted = False
+
+        async def accept(self):
+            self.accepted = True
+
+        async def send_text(self, text: str):
+            self.sent.append(json.loads(text))
+
+    class RaceDB:
+        def __init__(self, hub: WSHub):
+            self.hub = hub
+            self.fired = False
+
+        def get_balls_since(self, match_id: str, since: int, limit: int = 500):
+            # Simulate balls 3 and 4 arriving LIVE while DB replay for 1..3 is running
+            if not self.fired:
+                self.fired = True
+                import asyncio
+
+                asyncio.get_running_loop().create_task(
+                    self.hub.publish(match_id, {"type": "ball", "seq": 3, "match_id": match_id})
+                )
+                asyncio.get_running_loop().create_task(
+                    self.hub.publish(match_id, {"type": "ball", "seq": 4, "match_id": match_id})
+                )
+            return [{"type": "ball", "seq": s, "match_id": match_id} for s in (1, 2, 3) if s > since]
+
+    hub = WSHub(redis_url="")
+    ws = FakeWS()
+    db = RaceDB(hub)
+    conn = await hub.connect_and_replay(ws, "demo", since=0, db=db)
+
+    # Allow any scheduled publish tasks to finish
+    import asyncio
+
+    await asyncio.sleep(0.05)
+
+    ball_seqs = [m["seq"] for m in ws.sent if m["type"] == "ball"]
+    assert ball_seqs == [1, 2, 3, 4], f"Expected strict [1,2,3,4], got {ball_seqs}"
+    assert conn.replaying is False
+    hub.disconnect(conn)
