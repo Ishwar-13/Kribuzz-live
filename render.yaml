@@ -1,0 +1,34 @@
+# Render Blueprint — one-click Docker deploy for Krikbuzz Live
+# Note: Use an always-on instance (Starter or higher) so the WebSocket hub & demo simulator never sleep.
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENABLE_SIMULATOR
+        value: "true"
+      - key: SIMULATOR_INTERVAL_SEC
+        value: "2.5"
+      - key: DEMO_OVERS_PER_INNINGS
+        value: "6"
+      - key: LLM_PROVIDER
+        value: auto
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: OPENROUTER_MODEL
+        value: nvidia/nemotron-3.5-lightning:free
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: REDIS_URL
+        sync: false
