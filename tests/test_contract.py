@@ -13,11 +13,13 @@ from backend.main import create_app
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
     with tempfile.TemporaryDirectory() as tmp:
         db_path = os.path.join(tmp, "test.db")
         app = create_app(sqlite_path=db_path, enable_simulator=False, redis_url="")
         with TestClient(app) as c:
+            # Keep automated contract tests fast & deterministic (independent of external LLM latency)
+            app.state.ai_service.provider = "none"
             yield c
 
 

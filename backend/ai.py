@@ -363,19 +363,32 @@ class AIService:
             return None
         try:
             if self.provider == "gemini":
-                url = (
-                    f"https://generativelanguage.googleapis.com/v1beta/models/"
-                    f"{settings.gemini_model}:generateContent?key={settings.gemini_api_key}"
-                )
+                headers = {"Content-Type": "application/json", "x-goog-api-key": settings.gemini_api_key}
                 body = {
                     "system_instruction": {"parts": [{"text": system_prompt}]},
                     "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
                     "generationConfig": {"temperature": 0.2, "maxOutputTokens": max_tokens},
                 }
-                resp = await self._http.post(url, json=body)
-                resp.raise_for_status()
-                data = resp.json()
-                return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                # Try configured model first, then fast fallback models on transient 404/429/503 spikes
+                candidates = []
+                for m in (settings.gemini_model, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"):
+                    if m and m not in candidates:
+                        candidates.append(m)
+                for model_name in candidates:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                    try:
+                        resp = await self._http.post(url, headers=headers, json=body)
+                        if resp.status_code in (404, 429, 503):
+                            logger.debug("Gemini model %s returned HTTP %s; trying fallback", model_name, resp.status_code)
+                            continue
+                        resp.raise_for_status()
+                        data = resp.json()
+                        parts = data["candidates"][0]["content"]["parts"]
+                        return "".join(p.get("text", "") for p in parts).strip()
+                    except Exception as inner_exc:
+                        logger.debug("Gemini model %s failed: %s", model_name, inner_exc)
+                        continue
+                return None
 
             if self.provider == "groq":
                 resp = await self._http.post(

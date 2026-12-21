@@ -64,7 +64,7 @@ class Settings:
 
     llm_provider: str = os.getenv("LLM_PROVIDER", "auto").strip().lower()
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     groq_api_key: str = os.getenv("GROQ_API_KEY", "").strip()
     groq_model: str = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant").strip()
     openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "").strip()
