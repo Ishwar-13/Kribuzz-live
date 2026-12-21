@@ -3,41 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#070B14" />
-  <meta name="description" content="Krikbuzz Live — Real-time cricket match centre with AI commentary, grounded Q&amp;A, predictions, and moderated fan chat." />
+  <meta name="theme-color" content="#050A0E" />
+  <meta name="description" content="Krikbuzz Live — Broadcast-grade real-time cricket match centre with AI commentary, grounded Q&amp;A, predictions, and moderated fan chat." />
   <title>Krikbuzz Live — AI Cricket Match Centre</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=4" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to live scoreboard</a>
 
   <header class="topbar" role="banner">
-    <div class="brand">
-      <img src="/icon.svg" alt="" width="30" height="30" />
+    <a class="brand" href="/">
+      <img src="/icon.svg" alt="" width="34" height="34" />
       <div>
-        <div>Krikbuzz Live</div>
+        <div class="brand-title">Krikbuzz Live</div>
         <div class="brand-sub">AI Match Centre</div>
       </div>
-    </div>
+    </a>
 
     <div class="topbar-actions">
       <span id="conn-pill" class="conn-pill reconnecting" role="status" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
         <span id="conn-label">Connecting…</span>
       </span>
-      <button id="reviewer-open-btn" class="btn-sm btn-ghost" type="button" title="System telemetry, API contract & OpenAPI docs">
-        Reviewer Guide
+      <button id="sound-btn" class="btn-sm btn-ghost" type="button" aria-pressed="false" title="Toggle stadium sound effects & commentary audio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <span id="sound-label">SFX Off</span>
+      </button>
+      <button id="push-btn" class="btn-sm btn-ghost" type="button" aria-pressed="false" title="Enable wicket push alerts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span id="push-label">Alerts</span>
       </button>
       <button id="reconnect-demo-btn" class="btn-sm btn-ghost" type="button" title="Drop WebSocket briefly and replay missed balls via since=seq">
-        Replay Test
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span>Replay</span>
       </button>
-      <button id="push-btn" class="btn-sm" type="button" aria-pressed="false" title="Enable wicket push alerts">
-        Alerts
+      <button id="reviewer-open-btn" class="btn-sm btn-accent" type="button" title="Live telemetry, contract endpoints & Swagger docs">
+        Guide
       </button>
       <button id="auth-open-btn" class="btn-sm btn-primary" type="button">
         Sign in
@@ -49,18 +55,31 @@
   </header>
 
   <div id="offline-banner" class="offline-banner" role="alert" hidden>
-    Offline mode — showing your last synced scorecard. Live updates will catch up automatically once back online.
+    Offline mode — showing your last synced scorecard. Live updates catch up automatically when reconnected.
   </div>
 
   <main id="main-content" class="container">
-    <!-- Hero Live Scoreboard -->
+    <!-- Match Strip -->
+    <div id="match-strip" class="match-strip" aria-label="Available matches">
+      <div class="match-card-mini active">
+        <div>
+          <div class="teams">BLR vs MUM</div>
+          <div class="sub">Always-Live T6 Showcase · Demo</div>
+        </div>
+        <span class="badge-mini live">LIVE</span>
+      </div>
+    </div>
+
+    <!-- Hero Broadcast Scoreboard -->
     <section id="hero-card" class="hero-card" aria-label="Live scoreboard">
+      <div id="moment-banner" class="moment-banner" hidden></div>
+
       <div class="hero-top">
         <div class="match-title">
           <span class="live-tag">LIVE</span>
           <span id="match-title">Loading match…</span>
         </div>
-        <div class="hero-meta tabular">
+        <div class="hero-meta tabular mono">
           <span id="viewers-count">0 watching</span>
           <span aria-hidden="true">·</span>
           <span id="seq-badge">seq #0</span>
@@ -68,36 +87,63 @@
       </div>
 
       <div class="score-row" aria-live="polite">
-        <div class="score-main tabular">
-          <span id="score-team" class="team-code">BLR</span>
-          <span id="score-value" class="score-value">0/0</span>
-          <span id="score-overs" class="score-overs">(0.0 ov)</span>
+        <div class="score-left">
+          <div id="team-crest" class="team-crest blr">BLR</div>
+          <div class="score-main tabular">
+            <span id="score-team" class="team-code">BLR</span>
+            <span id="score-value" class="score-value">0/0</span>
+            <span id="score-overs" class="score-overs">(0.0 ov)</span>
+          </div>
         </div>
         <div class="stat-chips tabular">
-          <span class="chip">RR <strong id="score-rr">0.00</strong></span>
+          <span class="chip accent">RR <strong id="score-rr">0.00</strong></span>
           <span id="rrr-chip" class="chip" hidden>RRR <strong id="score-rrr">0.00</strong></span>
-          <span class="chip">Inn <strong id="score-inn">1</strong>/<span id="score-max-ov">6</span> ov</span>
+          <span class="chip">Inn <strong id="score-inn">1</strong> · <span id="score-max-ov">6</span> ov</span>
           <span id="user-badge-chip" class="chip" hidden></span>
         </div>
       </div>
 
       <div id="chase-bar" class="chase-bar" hidden></div>
 
+      <!-- Real-Time Win Probability Duel Bar -->
+      <div class="winprob-wrap" aria-label="Live win probability">
+        <div class="winprob-labels tabular">
+          <span class="blr">BLR <strong id="wp-blr-pct">50%</strong></span>
+          <span class="center">Win Probability</span>
+          <span class="mum"><strong id="wp-mum-pct">50%</strong> MUM</span>
+        </div>
+        <div class="winprob-track">
+          <div id="wp-blr-bar" class="winprob-blr" style="width:50%;"></div>
+          <div id="wp-mum-bar" class="winprob-mum" style="width:50%;"></div>
+        </div>
+      </div>
+
+      <!-- Live Crease Bar -->
       <div id="crease-bar" class="crease-bar" aria-label="Current batters and bowler" hidden></div>
 
-      <div class="recent-strip" aria-label="Recent deliveries">
-        <span class="strip-label">Recent</span>
-        <div id="recent-balls" style="display:flex;gap:7px;align-items:center;">
-          <span class="empty-state" style="padding:0;">Waiting for first delivery…</span>
+      <!-- Recent Deliveries + Crowd Reactions -->
+      <div class="hero-footer">
+        <div class="recent-strip" aria-label="Recent deliveries">
+          <span class="strip-label">This Match</span>
+          <div id="recent-balls" style="display:flex;gap:7px;align-items:center;">
+            <span class="empty-state" style="padding:0;">Waiting for first delivery…</span>
+          </div>
+        </div>
+        <div class="reactions-bar" aria-label="Live crowd reactions">
+          <button type="button" class="react-btn" data-emoji="🔥" title="Fire">🔥</button>
+          <button type="button" class="react-btn" data-emoji="👏" title="Clap">👏</button>
+          <button type="button" class="react-btn" data-emoji="😱" title="Shock">😱</button>
+          <button type="button" class="react-btn" data-emoji="💯" title="100">💯</button>
+          <button type="button" class="react-btn" data-emoji="🏏" title="Six">🏏</button>
         </div>
       </div>
     </section>
 
-    <!-- Admin Control Strip (only shown to admin role) -->
+    <!-- Admin Control Strip -->
     <section id="admin-bar" class="admin-bar" aria-label="Admin simulator controls" hidden>
-      <span class="label">Admin Controls</span>
+      <span class="label">Admin Control</span>
       <button type="button" class="btn-sm" data-sim="step">+1 Ball</button>
-      <button type="button" class="btn-sm btn-accent" data-sim="four">4</button>
+      <button type="button" class="btn-sm btn-gold" data-sim="four">4</button>
       <button type="button" class="btn-sm btn-accent" data-sim="six">6</button>
       <button type="button" class="btn-sm btn-danger" data-sim="wicket">Wicket</button>
       <button type="button" class="btn-sm" data-sim="wide">Wide</button>
@@ -112,43 +158,45 @@
       <ul id="summary-list"></ul>
     </section>
 
-    <!-- Main 3-column desktop / tabbed mobile layout -->
+    <!-- Main 3-Column Broadcast Grid -->
     <div class="grid">
-      <!-- Column 1: Live Feed & Scorecard -->
+      <!-- Column 1: Feed & Full Scorecard + Analytics -->
       <div class="col-stack">
         <section id="panel-feed" class="panel" data-tab="feed" aria-label="Ball-by-ball live feed">
           <div class="panel-header">
-            <h2>Ball-by-ball Feed</h2>
-            <span id="feed-count" class="chip tabular">0 balls</span>
+            <h2>Ball-by-Ball Commentary</h2>
+            <span id="feed-count" class="chip tabular mono">0 balls</span>
           </div>
           <div class="panel-body">
+            <div id="over-pills-strip" class="over-pills-strip" aria-label="Over summaries"></div>
             <div id="feed-list" class="feed-list" role="log" aria-live="polite">
+              <div class="skeleton"></div>
               <div class="skeleton"></div>
               <div class="skeleton"></div>
             </div>
           </div>
         </section>
 
-        <section id="panel-scorecard" class="panel mobile-hidden" data-tab="scorecard" aria-label="Full match scorecard">
+        <section id="panel-scorecard" class="panel mobile-hidden" data-tab="scorecard" aria-label="Full match scorecard and charts">
           <div class="panel-header">
-            <h2>Scorecard</h2>
+            <h2>Scorecard &amp; Analytics</h2>
             <div style="display:flex;gap:6px;">
               <button id="sc-inn1-btn" class="btn-sm btn-accent" type="button">Inn 1</button>
               <button id="sc-inn2-btn" class="btn-sm" type="button" disabled>Inn 2</button>
             </div>
           </div>
           <div id="scorecard-body" class="panel-body">
-            <div class="empty-state">Scorecard updates on every delivery.</div>
+            <div class="empty-state">Scorecard &amp; run charts update on every delivery.</div>
           </div>
         </section>
       </div>
 
-      <!-- Column 2: Predictions & Leaderboard -->
+      <!-- Column 2: Predictions & Live Leaderboard -->
       <div class="col-stack">
         <section id="panel-predict" class="panel mobile-hidden" data-tab="predict" aria-label="Over predictions and leaderboard">
           <div class="panel-header">
             <h2>Predict the Over</h2>
-            <span class="chip">10 pts exact · 3 close</span>
+            <span class="chip accent">+10 exact · +3 close</span>
           </div>
           <div class="panel-body">
             <div class="pred-target">
@@ -167,7 +215,7 @@
               </button>
               <button type="button" class="bucket-btn" data-bucket="11+">
                 <span class="b-title tabular">11+</span>
-                <span class="b-sub">Big over</span>
+                <span class="b-sub">Power over</span>
               </button>
             </div>
 
@@ -180,22 +228,22 @@
 
             <div class="section-label" style="margin-top:16px;">Live Leaderboard</div>
             <div id="leaderboard-body">
-              <div class="empty-state">Make a prediction to climb the leaderboard!</div>
+              <div class="empty-state">Predict an over to claim #1!</div>
             </div>
           </div>
         </section>
       </div>
 
-      <!-- Column 3: Fan Chat & Ask the Match -->
+      <!-- Column 3: Moderated Fan Chat & Grounded Ask AI -->
       <div class="col-stack">
         <section id="panel-chat" class="panel mobile-hidden" data-tab="chat" aria-label="Moderated fan chat">
           <div class="panel-header">
-            <h2>Fan Chat</h2>
-            <span class="chip">5/10s · AI moderated</span>
+            <h2>Fan Stand</h2>
+            <span class="chip">5/10s · AI Guard</span>
           </div>
           <div class="panel-body">
             <div id="chat-list" class="chat-list" role="log" aria-live="polite">
-              <div class="empty-state">Be the first fan to cheer!</div>
+              <div class="empty-state">Join the stand and cheer for your team!</div>
             </div>
             <form id="chat-form" class="input-row" novalidate>
               <label for="chat-input" class="sr-only">Chat message</label>
@@ -208,24 +256,26 @@
 
         <section id="panel-ask" class="panel mobile-hidden" data-tab="ask" aria-label="Ask the match AI assistant">
           <div class="panel-header">
-            <h2>Ask the Match</h2>
-            <span class="chip">DB-Grounded AI</span>
+            <h2>Ask the Match AI</h2>
+            <span class="chip accent">DB-Grounded</span>
           </div>
           <div class="panel-body">
             <div class="ask-chips" aria-label="Quick questions">
               <button type="button" class="ask-chip" data-q="Who is the top scorer?">Top scorer?</button>
               <button type="button" class="ask-chip" data-q="Who is the best bowler?">Best bowler?</button>
               <button type="button" class="ask-chip" data-q="What happened in the last 6 balls?">Last 6 balls?</button>
-              <button type="button" class="ask-chip" data-q="What is the current run rate and target?">Run rate?</button>
+              <button type="button" class="ask-chip" data-q="How many runs in over 1?">Over 1?</button>
               <button type="button" class="ask-chip" data-q="What is the weather tomorrow?">Refusal test</button>
             </div>
             <div id="ask-history" class="ask-history" aria-live="polite">
-              <div class="empty-state">Ask any stat from this match — answers never invent numbers.</div>
+              <div class="empty-state">Ask any stat — answers are strictly verified against match data.</div>
             </div>
             <form id="ask-form" class="input-row" novalidate>
               <label for="ask-input" class="sr-only">Ask a question about the match</label>
-              <input id="ask-input" type="text" maxlength="400" placeholder="Ask about score, batters, bowlers…" autocomplete="off" />
-              <button id="voice-btn" type="button" class="mic-btn" aria-label="Ask by voice" title="Voice input (Web Speech API)">Mic</button>
+              <input id="ask-input" type="text" maxlength="400" placeholder="Ask about score, batters, overs…" autocomplete="off" />
+              <button id="voice-btn" type="button" class="mic-btn" aria-label="Ask by voice" title="Voice input (Web Speech API)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+              </button>
               <button id="ask-send-btn" type="submit" class="btn-accent">Ask</button>
             </form>
             <div id="ask-msg" class="inline-msg" hidden></div>
@@ -235,13 +285,31 @@
     </div>
   </main>
 
+  <!-- Floating Crowd Reactions Layer -->
+  <div id="float-reactions" class="float-reactions" aria-hidden="true"></div>
+
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="Match sections">
-    <button type="button" class="active" data-nav="feed">Feed</button>
-    <button type="button" data-nav="scorecard">Card</button>
-    <button type="button" data-nav="predict">Predict</button>
-    <button type="button" data-nav="chat">Chat</button>
-    <button type="button" data-nav="ask">Ask AI</button>
+    <button type="button" class="active" data-nav="feed">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>Feed</span>
+    </button>
+    <button type="button" data-nav="scorecard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Stats</span>
+    </button>
+    <button type="button" data-nav="predict">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      <span>Predict</span>
+    </button>
+    <button type="button" data-nav="chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Stand</span>
+    </button>
+    <button type="button" data-nav="ask">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 8.5 22 9.3 17 14 18.2 21 12 17.5 5.8 21 7 14 2 9.3 9 8.5 12 2"/></svg>
+      <span>Ask AI</span>
+    </button>
   </nav>
 
   <!-- Auth Modal -->
@@ -251,12 +319,10 @@
         <h2 id="auth-modal-title" style="margin:0;">Welcome to Krikbuzz Live</h2>
         <button id="auth-close-btn" type="button" class="btn-sm btn-ghost" aria-label="Close dialog">Close</button>
       </div>
-
       <div class="tabs-inline" role="tablist">
         <button id="tab-login" type="button" role="tab" aria-selected="true" class="active">Log in</button>
         <button id="tab-signup" type="button" role="tab" aria-selected="false">Sign up</button>
       </div>
-
       <form id="auth-form" novalidate>
         <div id="field-name" class="field" hidden>
           <label for="auth-name">Display name</label>
@@ -273,7 +339,6 @@
         <button id="auth-submit-btn" type="submit" class="btn-primary" style="width:100%;">Log in</button>
         <div id="auth-error" class="inline-msg error" hidden></div>
       </form>
-
       <div class="demo-creds">
         <div><strong>Demo Fan:</strong> fan@krikbuzz.live / Fan@Krikbuzz2026</div>
         <div><strong>Demo Admin:</strong> admin@krikbuzz.live / Admin@Krikbuzz2026</div>
@@ -308,7 +373,7 @@
         <div class="contract-row"><span class="method post">POST</span><span>/api/matches/:id/simulate (admin only)</span></div>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-        <a href="/docs" target="_blank" rel="noopener" class="btn btn-sm btn-accent" style="text-decoration:none;">Open Swagger API Docs (/docs)</a>
+        <a href="/docs" target="_blank" rel="noopener" class="btn btn-sm btn-accent" style="text-decoration:none;">Swagger API Docs (/docs)</a>
         <a href="/api/health" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;">Inspect /api/health</a>
       </div>
     </div>
@@ -317,6 +382,6 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/static/app.js?v=4"></script>
+  <script type="module" src="/static/app.js?v=5"></script>
 </body>
 </html>

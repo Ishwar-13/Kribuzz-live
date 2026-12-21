@@ -1,4 +1,8 @@
-/* Krikbuzz Live — Mobile-First Realtime Client (WS Replay, PWA Offline, Push, Voice AI) */
+/* =========================================================================
+   Krikbuzz Live — Broadcast Stadium Edition Client
+   Realtime WS Replay · Win Probability · Worm + Manhattan Charts · Audio SFX
+   Reactions · Optimistic Chat Rollback · Offline PWA · Web Push · Voice AI
+   ========================================================================= */
 
 const MATCH_ID = "demo";
 const SNAPSHOT_KEY = "krikbuzz_scorecard_snapshot_v1";
@@ -14,6 +18,7 @@ const state = {
   balls: [],
   chat: [],
   leaderboard: [],
+  matches: [],
   scorecard: null,
   summaries: [],
   selectedInnings: 1,
@@ -24,18 +29,17 @@ const state = {
   authMode: "login",
   simRunning: true,
   alertsEnabled: false,
+  soundEnabled: false,
   activeTab: "feed",
+  audioCtx: null,
+  momentTimer: null,
 };
 
 const $ = (id) => document.getElementById(id);
 
 function safeJsonParse(raw) {
   if (!raw) return null;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
+  try { return JSON.parse(raw); } catch { return null; }
 }
 
 function escapeHtml(str) {
@@ -67,8 +71,7 @@ function hideInline(el) {
 }
 
 function setConnStatus(mode, label) {
-  const pill = $("conn-pill");
-  pill.className = `conn-pill ${mode}`;
+  $("conn-pill").className = `conn-pill ${mode}`;
   $("conn-label").textContent = label;
 }
 
@@ -77,16 +80,10 @@ async function apiFetch(path, options = {}) {
   if (options.body && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
   }
-  if (state.token) {
-    headers["Authorization"] = `Bearer ${state.token}`;
-  }
+  if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
   const resp = await fetch(path, { ...options, headers });
   let data = null;
-  try {
-    data = await resp.json();
-  } catch {
-    data = null;
-  }
+  try { data = await resp.json(); } catch { data = null; }
   if (!resp.ok) {
     const err = new Error(data?.detail || `Request failed (${resp.status})`);
     err.status = resp.status;
@@ -96,7 +93,81 @@ async function apiFetch(path, options = {}) {
   return data;
 }
 
-/* ---------------- Ball visual helper ---------------- */
+/* ---------------- Synthesized Stadium SFX (Web Audio API) ---------------- */
+function ensureAudioCtx() {
+  if (!state.audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    state.audioCtx = new Ctx();
+  }
+  if (state.audioCtx && state.audioCtx.state === "suspended") {
+    state.audioCtx.resume().catch(() => {});
+  }
+  return state.audioCtx;
+}
+
+function playTone(freq, duration, type = "sine", gainVal = 0.08, delay = 0) {
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(gainVal, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+function playSfx(kind) {
+  if (!state.soundEnabled) return;
+  if (kind === "six") {
+    playTone(523.25, 0.25, "triangle", 0.09, 0);
+    playTone(659.25, 0.28, "triangle", 0.09, 0.08);
+    playTone(783.99, 0.38, "triangle", 0.1, 0.16);
+  } else if (kind === "four") {
+    playTone(440, 0.16, "triangle", 0.08, 0);
+    playTone(587.33, 0.22, "triangle", 0.08, 0.07);
+  } else if (kind === "wicket") {
+    playTone(220, 0.26, "sawtooth", 0.07, 0);
+    playTone(146.83, 0.42, "sawtooth", 0.07, 0.12);
+  }
+}
+
+function speakText(text) {
+  if (!("speechSynthesis" in window) || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-IN";
+    u.rate = 1.04;
+    window.speechSynthesis.speak(u);
+  } catch { /* ignore */ }
+}
+
+/* ---------------- Visual Helpers ---------------- */
+function showMomentBanner(kind, text) {
+  const banner = $("moment-banner");
+  banner.className = `moment-banner ${kind}`;
+  banner.textContent = text;
+  banner.hidden = false;
+  clearTimeout(state.momentTimer);
+  state.momentTimer = setTimeout(() => { banner.hidden = true; }, 1900);
+}
+
+function spawnFloatingEmoji(emoji) {
+  const layer = $("float-reactions");
+  const el = document.createElement("span");
+  el.className = "float-emoji";
+  el.textContent = emoji;
+  el.style.left = `${Math.floor(Math.random() * 58)}px`;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1700);
+}
+
 function ballBadgeInfo(b) {
   if (b.is_wicket) return { token: "W", cls: "b-W" };
   if (b.extra_type === "wide") return { token: b.total_runs > 1 ? `${b.total_runs}wd` : "Wd", cls: "b-extra" };
@@ -109,6 +180,40 @@ function ballBadgeInfo(b) {
   return { token: String(r), cls: r === 0 ? "b-0" : "" };
 }
 
+/* Compute win probability strictly from live match state */
+function computeWinProbability(sc) {
+  if (!sc) return { blr: 50, mum: 50 };
+  if (sc.result) {
+    if (sc.result.includes("Bengaluru")) return { blr: 100, mum: 0 };
+    if (sc.result.includes("Mumbai")) return { blr: 0, mum: 100 };
+    return { blr: 50, mum: 50 };
+  }
+  const cur = sc.current_score;
+  const maxOvers = sc.max_overs || 6;
+  if (sc.current_innings === 1) {
+    const oversDone = Math.max(0.16, parseFloat(cur.overs) || 0.16);
+    const parRate = 9.0;
+    const rateDelta = (cur.run_rate - parRate) * Math.min(1, oversDone / 2);
+    const wktPenalty = cur.wickets * 5.2;
+    let blr = Math.round(50 + rateDelta * 4.2 - wktPenalty);
+    blr = Math.max(18, Math.min(84, blr));
+    return { blr, mum: 100 - blr };
+  }
+  // Chasing (MUM batting in innings 2)
+  if (cur.target != null) {
+    const runsNeeded = cur.runs_needed ?? 0;
+    const ballsLeft = cur.balls_remaining ?? 0;
+    const rrr = cur.required_rate ?? 0;
+    const wktsInHand = 10 - cur.wickets;
+    let mum = 50 + (cur.run_rate - rrr) * 5.5 + (wktsInHand - 5) * 3.8;
+    if (runsNeeded <= 0) mum = 99;
+    else if (ballsLeft <= 0) mum = 1;
+    mum = Math.max(4, Math.min(96, Math.round(mum)));
+    return { blr: 100 - mum, mum };
+  }
+  return { blr: 50, mum: 50 };
+}
+
 /* ---------------- Rendering ---------------- */
 function renderAuthUI() {
   const signedIn = Boolean(state.user && state.token);
@@ -118,7 +223,7 @@ function renderAuthUI() {
   if (signedIn) {
     chip.hidden = false;
     chip.innerHTML = `${escapeHtml(state.user.name)} · <strong>${escapeHtml(state.user.role)}</strong>`;
-    $("chat-input").placeholder = "Cheer for your team…";
+    $("chat-input").placeholder = "Cheer in the Fan Stand…";
   } else {
     chip.hidden = true;
     $("chat-input").placeholder = "Sign in to cheer with fans…";
@@ -127,17 +232,53 @@ function renderAuthUI() {
   updatePredSubmitState();
 }
 
+function renderMatchStrip() {
+  const strip = $("match-strip");
+  if (!state.matches.length) return;
+  strip.innerHTML = state.matches
+    .map((m) => {
+      const isLive = m.id === MATCH_ID;
+      const sc = m.current_score;
+      const sub = isLive && sc
+        ? `${sc.team} ${sc.runs}/${sc.wickets} (${sc.overs} ov) · ${m.viewers || 0} watching`
+        : `${m.team_a} vs ${m.team_b} · ${m.max_overs} ov scheduled`;
+      return `
+        <div class="match-card-mini ${isLive ? "active" : ""}">
+          <div>
+            <div class="teams">${escapeHtml(m.team_a)} vs ${escapeHtml(m.team_b)}</div>
+            <div class="sub tabular">${escapeHtml(sub)}</div>
+          </div>
+          <span class="badge-mini ${isLive ? "live" : "upcoming"}">${isLive ? "LIVE" : "SOON"}</span>
+        </div>`;
+    })
+    .join("");
+}
+
 function renderScoreboard(sc) {
   if (!sc) return;
   $("match-title").textContent = sc.title || "Bengaluru Blasters vs Mumbai Titans";
   const cur = sc.current_score;
-  $("score-team").textContent = cur.team;
+  const isMum = cur.team === "MUM";
+  const crest = $("team-crest");
+  crest.textContent = cur.team;
+  crest.className = `team-crest ${isMum ? "mum" : "blr"}`;
+  const teamCode = $("score-team");
+  teamCode.textContent = cur.team;
+  teamCode.className = `team-code ${isMum ? "mum" : ""}`;
+
   $("score-value").textContent = `${cur.runs}/${cur.wickets}`;
   $("score-overs").textContent = `(${cur.overs} ov)`;
   $("score-rr").textContent = Number(cur.run_rate).toFixed(2);
   $("score-inn").textContent = sc.current_innings;
   $("score-max-ov").textContent = sc.max_overs;
   $("seq-badge").textContent = `seq #${state.lastSeq}`;
+
+  // Win probability bar
+  const wp = computeWinProbability(sc);
+  $("wp-blr-pct").textContent = `${wp.blr}%`;
+  $("wp-mum-pct").textContent = `${wp.mum}%`;
+  $("wp-blr-bar").style.width = `${wp.blr}%`;
+  $("wp-mum-bar").style.width = `${wp.mum}%`;
 
   const rrrChip = $("rrr-chip");
   const chaseBar = $("chase-bar");
@@ -164,7 +305,7 @@ function renderScoreboard(sc) {
     tiles.push(`
       <div class="crease-tile striker">
         <div><span class="crease-role">Striker *</span><span class="crease-name">${escapeHtml(s.name)}</span></div>
-        <span class="crease-stat">${s.runs} (${s.balls})</span>
+        <span class="crease-stat">${s.runs} (${s.balls}) · SR ${Number(s.strike_rate).toFixed(0)}</span>
       </div>`);
   }
   if (activeInn?.non_striker) {
@@ -178,17 +319,13 @@ function renderScoreboard(sc) {
   if (activeInn?.current_bowler) {
     const bw = activeInn.current_bowler;
     tiles.push(`
-      <div class="crease-tile">
+      <div class="crease-tile bowler">
         <div><span class="crease-role">Bowler</span><span class="crease-name">${escapeHtml(bw.name)}</span></div>
         <span class="crease-stat">${bw.wickets}-${bw.runs} (${escapeHtml(bw.overs)})</span>
       </div>`);
   }
-  if (tiles.length) {
-    creaseBar.hidden = false;
-    creaseBar.innerHTML = tiles.join("");
-  } else {
-    creaseBar.hidden = true;
-  }
+  creaseBar.hidden = !tiles.length;
+  if (tiles.length) creaseBar.innerHTML = tiles.join("");
 
   // Recent ball pills
   const recent = activeInn?.recent_balls || [];
@@ -209,12 +346,110 @@ function renderScoreboard(sc) {
       .join("");
   }
 
-  // Enable innings 2 tab once available
+  // Over-by-over quick momentum strip inside Feed
+  const ovStrip = $("over-pills-strip");
+  const ovList = activeInn?.overs_breakdown || [];
+  ovStrip.innerHTML = ovList
+    .map((o) => {
+      const cls = o.bucket === "11+" ? "hot" : o.bucket === "0-5" ? "tight" : "";
+      return `<span class="over-chip tabular ${cls}">Ov ${o.over}: ${o.runs}r</span>`;
+    })
+    .join("");
+
   const hasInn2 = Boolean(sc.innings_2);
   $("sc-inn2-btn").disabled = !hasInn2;
   if (state.selectedInnings === 2 && !hasInn2) state.selectedInnings = 1;
   renderScorecardTable();
   updatePredictionTarget(activeInn, sc.current_innings);
+}
+
+function renderManhattanSvg(overs, maxOvers) {
+  if (!overs.length) return "";
+  const w = 360, h = 114, padL = 26, padB = 22, padT = 16;
+  const plotW = w - padL - 10, plotH = h - padB - padT;
+  const slots = Math.max(maxOvers, overs.length);
+  const maxRuns = Math.max(12, ...overs.map((o) => o.runs));
+  const barW = Math.min(34, (plotW / slots) * 0.62);
+  const stepX = plotW / slots;
+
+  const bars = overs
+    .map((o, i) => {
+      const x = padL + i * stepX + (stepX - barW) / 2;
+      const bh = Math.max(4, (o.runs / maxRuns) * plotH);
+      const y = padT + (plotH - bh);
+      const fill = o.bucket === "11+" ? "#38bdf8" : o.bucket === "6-10" ? "#22c55e" : "#64748b";
+      const hasWkt = (o.events || []).includes("W");
+      const wktDot = hasWkt ? `<circle cx="${(x + barW / 2).toFixed(1)}" cy="${Math.max(7, y - 7).toFixed(1)}" r="3.5" fill="#f43f5e" />` : "";
+      return `
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}" opacity="0.92">
+          <title>Over ${o.over}: ${o.runs} runs (${o.bucket})</title>
+        </rect>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${(h - 7).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="9">Ov ${o.over}</text>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 2).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700">${hasWkt ? "" : o.runs}</text>
+        ${wktDot}`;
+    })
+    .join("");
+
+  return `
+    <div class="manhattan-wrap">
+      <div class="manhattan-title">
+        <span>Over-by-Over Runs</span>
+        <span><span style="color:#64748b">■</span> 0–5 &nbsp;<span style="color:#22c55e">■</span> 6–10 &nbsp;<span style="color:#38bdf8">■</span> 11+ &nbsp;<span style="color:#f43f5e">●</span> Wkt</span>
+      </div>
+      <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Over by over runs bar chart">
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 8}" y2="${padT + plotH}" stroke="rgba(148,197,214,0.28)" stroke-width="1" />
+        <text x="${padL - 5}" y="${padT + 6}" text-anchor="end" fill="#64748b" font-size="8">${maxRuns}</text>
+        <text x="${padL - 5}" y="${padT + plotH}" text-anchor="end" fill="#64748b" font-size="8">0</text>
+        ${bars}
+      </svg>
+    </div>`;
+}
+
+function renderWormSvg(sc) {
+  const inn1 = sc.innings_1;
+  const inn2 = sc.innings_2;
+  if (!inn1 || !(inn1.overs_breakdown || []).length) return "";
+  const w = 360, h = 112, padL = 26, padB = 22, padT = 14;
+  const plotW = w - padL - 12, plotH = h - padB - padT;
+  const maxOv = sc.max_overs || 6;
+
+  function cumPoints(inn) {
+    let sum = 0;
+    const pts = [{ x: 0, y: 0 }];
+    for (const o of inn.overs_breakdown || []) {
+      sum += o.runs;
+      pts.push({ x: o.over, y: sum });
+    }
+    return pts;
+  }
+  const p1 = cumPoints(inn1);
+  const p2 = inn2 ? cumPoints(inn2) : [];
+  const maxY = Math.max(20, ...p1.map((p) => p.y), ...p2.map((p) => p.y));
+  const sx = (ov) => padL + (ov / maxOv) * plotW;
+  const sy = (runs) => padT + plotH - (runs / maxY) * plotH;
+  const pathOf = (pts) => pts.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
+
+  const labels = Array.from({ length: maxOv + 1 }, (_, i) =>
+    `<text x="${sx(i).toFixed(1)}" y="${h - 7}" text-anchor="middle" fill="#64748b" font-size="8">${i}</text>`
+  ).join("");
+
+  return `
+    <div class="manhattan-wrap">
+      <div class="manhattan-title">
+        <span>Cumulative Score Worm</span>
+        <span><span style="color:#38bdf8">━</span> BLR &nbsp;${p2.length > 1 ? '<span style="color:#fbbf24">━</span> MUM' : ""}</span>
+      </div>
+      <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Cumulative score worm chart">
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 10}" y2="${padT + plotH}" stroke="rgba(148,197,214,0.28)" stroke-width="1" />
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="rgba(148,197,214,0.2)" stroke-width="1" />
+        <text x="${padL - 5}" y="${padT + 5}" text-anchor="end" fill="#64748b" font-size="8">${maxY}</text>
+        <path d="${pathOf(p1)}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        ${p2.length > 1 ? `<path d="${pathOf(p2)}" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+        ${p1.slice(1).map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.8" fill="#38bdf8" />`).join("")}
+        ${p2.slice(1).map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.8" fill="#fbbf24" />`).join("")}
+        ${labels}
+      </svg>
+    </div>`;
 }
 
 function renderScorecardTable() {
@@ -232,10 +467,7 @@ function renderScorecardTable() {
     .map(
       (b) => `
       <tr>
-        <td>
-          <strong>${escapeHtml(b.name)}</strong>${b.out ? "" : " *"}
-          <span class="dismissal">${escapeHtml(b.dismissal)}</span>
-        </td>
+        <td><strong>${escapeHtml(b.name)}</strong>${b.out ? "" : " *"}<span class="dismissal">${escapeHtml(b.dismissal)}</span></td>
         <td class="num"><strong>${b.runs}</strong></td>
         <td class="num">${b.balls}</td>
         <td class="num">${b.fours}</td>
@@ -259,12 +491,8 @@ function renderScorecardTable() {
     .join("");
 
   const fowText = inn.fall_of_wickets.length
-    ? inn.fall_of_wickets
-        .map((w) => `${w.wicket}-${w.score} (${escapeHtml(w.batter)}, ${escapeHtml(w.overs)})`)
-        .join(" · ")
+    ? inn.fall_of_wickets.map((w) => `${w.wicket}-${w.score} (${escapeHtml(w.batter)}, ${escapeHtml(w.overs)})`).join(" · ")
     : "None";
-
-  const manhattanSvg = renderManhattanSvg(inn.overs_breakdown || [], inn.max_overs || 6);
 
   $("scorecard-body").innerHTML = `
     <div class="section-label">${escapeHtml(inn.batting_team_name)} · ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)})</div>
@@ -272,10 +500,13 @@ function renderScorecardTable() {
       <thead><tr><th>Batter</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr></thead>
       <tbody>${batRows}</tbody>
     </table>
-    <div style="font-size:0.74rem;color:var(--text-muted);margin-top:8px;">
-      Extras: <strong>${inn.extras}</strong> (wd ${inn.extras_breakdown.wide}, nb ${inn.extras_breakdown["no-ball"]}, b ${inn.extras_breakdown.bye}, lb ${inn.extras_breakdown["leg-bye"]})
+    <div style="font-size:0.73rem;color:var(--text-muted);margin-top:8px;">
+      Extras: <strong>${inn.extras}</strong> (wd ${inn.extras_breakdown.wide}, nb ${inn.extras_breakdown["no-ball"]}, b ${inn.extras_breakdown.bye}, lb ${inn.extras_breakdown["leg-bye"]}) · Dots: <strong>${inn.dots}</strong>
     </div>
-    ${manhattanSvg}
+    <div class="charts-stack">
+      ${renderManhattanSvg(inn.overs_breakdown || [], inn.max_overs || 6)}
+      ${renderWormSvg(sc)}
+    </div>
     <div class="section-label" style="margin-top:14px;">Bowling · ${escapeHtml(inn.bowling_team_name)}</div>
     <table class="data-table">
       <thead><tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr></thead>
@@ -284,55 +515,6 @@ function renderScorecardTable() {
     <div class="section-label" style="margin-top:12px;">Fall of Wickets</div>
     <div style="font-size:0.75rem;color:var(--text-muted);">${fowText}</div>
   `;
-}
-
-function renderManhattanSvg(overs, maxOvers) {
-  if (!overs.length) return "";
-  const w = 360;
-  const h = 112;
-  const padL = 24;
-  const padB = 22;
-  const padT = 16;
-  const plotW = w - padL - 10;
-  const plotH = h - padB - padT;
-  const slots = Math.max(maxOvers, overs.length);
-  const maxRuns = Math.max(12, ...overs.map((o) => o.runs));
-  const barW = Math.min(34, (plotW / slots) * 0.62);
-  const stepX = plotW / slots;
-
-  const bars = overs
-    .map((o, i) => {
-      const x = padL + i * stepX + (stepX - barW) / 2;
-      const bh = Math.max(4, (o.runs / maxRuns) * plotH);
-      const y = padT + (plotH - bh);
-      const fill = o.bucket === "11+" ? "#38bdf8" : o.bucket === "6-10" ? "#10b981" : "#64748b";
-      const hasWkt = (o.events || []).includes("W");
-      const wktDot = hasWkt
-        ? `<circle cx="${(x + barW / 2).toFixed(1)}" cy="${Math.max(7, y - 8).toFixed(1)}" r="3.5" fill="#ef4444" />`
-        : "";
-      return `
-        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}" opacity="0.9">
-          <title>Over ${o.over}: ${o.runs} runs (${o.bucket})</title>
-        </rect>
-        <text x="${(x + barW / 2).toFixed(1)}" y="${(h - 7).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="9">Ov ${o.over}</text>
-        <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 2).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700">${hasWkt ? "" : o.runs}</text>
-        ${wktDot}`;
-    })
-    .join("");
-
-  return `
-    <div class="manhattan-wrap">
-      <div class="manhattan-title">
-        <span>Over-by-Over Runs</span>
-        <span><span style="color:#64748b">■</span> 0-5 &nbsp; <span style="color:#10b981">■</span> 6-10 &nbsp; <span style="color:#38bdf8">■</span> 11+ &nbsp; <span style="color:#ef4444">●</span> Wkt</span>
-      </div>
-      <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Over by over runs chart">
-        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 8}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.28)" stroke-width="1" />
-        <text x="${padL - 5}" y="${padT + 6}" text-anchor="end" fill="#64748b" font-size="8">${maxRuns}</text>
-        <text x="${padL - 5}" y="${padT + plotH}" text-anchor="end" fill="#64748b" font-size="8">0</text>
-        ${bars}
-      </svg>
-    </div>`;
 }
 
 function renderFeed() {
@@ -346,7 +528,7 @@ function renderFeed() {
   list.innerHTML = latest
     .map((b) => {
       const info = ballBadgeInfo(b);
-      const cls = b.is_wicket ? "wicket" : b.batter_runs >= 4 ? "boundary" : "";
+      const cls = b.is_wicket ? "wicket" : b.batter_runs === 6 ? "six" : b.batter_runs === 4 ? "four" : "";
       const commentary = b.commentary
         ? `<div class="feed-commentary">${escapeHtml(b.commentary)}</div>`
         : `<div class="feed-commentary pending">Generating AI commentary…</div>`;
@@ -370,16 +552,11 @@ function renderFeed() {
 
 function renderSummaries() {
   const banner = $("summary-banner");
-  if (!state.summaries.length) {
-    banner.hidden = true;
-    return;
-  }
+  if (!state.summaries.length) { banner.hidden = true; return; }
   const latest = state.summaries[state.summaries.length - 1];
   banner.hidden = false;
   $("summary-title").textContent = `AI Innings ${latest.innings} Summary — ${latest.score_summary}`;
-  $("summary-list").innerHTML = (latest.highlights || [])
-    .map((h) => `<li>${escapeHtml(h)}</li>`)
-    .join("");
+  $("summary-list").innerHTML = (latest.highlights || []).map((h) => `<li>${escapeHtml(h)}</li>`).join("");
 }
 
 function updatePredictionTarget(activeInn, currentInningsNum) {
@@ -406,18 +583,14 @@ function updatePredSubmitState() {
 
 function renderMyPredictions() {
   const box = $("my-preds");
-  if (!state.user || !state.myPredictions.length) {
-    box.innerHTML = "";
-    return;
-  }
+  if (!state.user || !state.myPredictions.length) { box.innerHTML = ""; return; }
   box.innerHTML = state.myPredictions
     .slice(0, 5)
     .map((p) => {
       const tagCls = p.status === "pending" ? "tag-pending" : `tag-${p.outcome}`;
-      const label =
-        p.status === "pending"
-          ? "Locked"
-          : `${p.outcome === "exact" ? "+10" : p.outcome === "close" ? "+3" : "0"} pts (${p.actual_runs} runs)`;
+      const label = p.status === "pending"
+        ? "Locked"
+        : `${p.outcome === "exact" ? "+10" : p.outcome === "close" ? "+3" : "0"} pts (${p.actual_runs} runs)`;
       return `
         <div class="pred-row tabular">
           <span>Inn ${p.innings} · Ov ${p.over} → <strong>${escapeHtml(p.bucket)}</strong></span>
@@ -434,16 +607,18 @@ function renderLeaderboard() {
     return;
   }
   const rows = state.leaderboard
-    .map(
-      (e, i) => `
-      <tr>
-        <td class="num">${i + 1}</td>
-        <td><strong>${escapeHtml(e.name)}</strong></td>
-        <td class="num">${e.exact_hits}</td>
-        <td class="num">${e.close_hits}</td>
-        <td class="num"><strong>${e.points}</strong></td>
-      </tr>`
-    )
+    .map((e, i) => {
+      const isMe = state.user && e.user_id === state.user.id;
+      const rankBadge = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
+      return `
+        <tr class="${isMe ? "me-row" : ""}">
+          <td class="num">${rankBadge}</td>
+          <td><strong>${escapeHtml(e.name)}</strong>${isMe ? " (You)" : ""}</td>
+          <td class="num">${e.exact_hits}</td>
+          <td class="num">${e.close_hits}</td>
+          <td class="num"><strong>${e.points}</strong></td>
+        </tr>`;
+    })
     .join("");
   box.innerHTML = `
     <table class="data-table">
@@ -455,21 +630,19 @@ function renderLeaderboard() {
 function renderChat() {
   const box = $("chat-list");
   if (!state.chat.length) {
-    box.innerHTML = '<div class="empty-state">No messages yet. Say hello to the match room!</div>';
+    box.innerHTML = '<div class="empty-state">Join the stand and cheer for your team!</div>';
     return;
   }
   box.innerHTML = state.chat
     .map((m) => {
       const t = m._optimistic
         ? "Sending…"
-        : new Date((m.created_at || Date.now() / 1000) * 1000).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
+        : new Date((m.created_at || Date.now() / 1000) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const roleClass = m.user_role === "admin" ? "role-admin" : "";
       const optClass = m._optimistic ? "optimistic" : "";
+      const mineClass = state.user && m.user_id === state.user.id ? "mine" : "";
       return `
-        <div class="chat-msg ${optClass}">
+        <div class="chat-msg ${optClass} ${mineClass}">
           <div class="chat-msg-head">
             <strong class="${roleClass}">${escapeHtml(m.user_name)}${m.user_role === "admin" ? " (Admin)" : ""}</strong>
             <span>${escapeHtml(t)}</span>
@@ -493,12 +666,8 @@ async function refreshMatchDetail() {
     if (data.last_seq > state.lastSeq) state.lastSeq = data.last_seq;
     renderScoreboard(state.scorecard);
     renderSummaries();
-    localStorage.setItem(
-      SNAPSHOT_KEY,
-      JSON.stringify({ scorecard: state.scorecard, lastSeq: state.lastSeq, savedAt: Date.now() })
-    );
-  } catch (err) {
-    // Fallback to offline snapshot if network failed
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ scorecard: state.scorecard, lastSeq: state.lastSeq, savedAt: Date.now() }));
+  } catch {
     const snap = safeJsonParse(localStorage.getItem(SNAPSHOT_KEY));
     if (snap?.scorecard) {
       state.scorecard = snap.scorecard;
@@ -508,9 +677,27 @@ async function refreshMatchDetail() {
   }
 }
 
+async function loadMatches() {
+  try {
+    const data = await apiFetch("/api/matches");
+    state.matches = data.matches || [];
+    renderMatchStrip();
+  } catch { /* ignore */ }
+}
+
+async function loadMyPredictions() {
+  if (!state.token) { state.myPredictions = []; renderMyPredictions(); return; }
+  try {
+    const data = await apiFetch(`/api/matches/${MATCH_ID}/predictions/me`);
+    state.myPredictions = data.predictions || [];
+    renderMyPredictions();
+  } catch { /* ignore */ }
+}
+
 async function loadInitialData() {
   await Promise.allSettled([
     refreshMatchDetail(),
+    loadMatches(),
     (async () => {
       const data = await apiFetch(`/api/matches/${MATCH_ID}/leaderboard`);
       state.leaderboard = data.leaderboard || [];
@@ -525,21 +712,6 @@ async function loadInitialData() {
   ]);
 }
 
-async function loadMyPredictions() {
-  if (!state.token) {
-    state.myPredictions = [];
-    renderMyPredictions();
-    return;
-  }
-  try {
-    const data = await apiFetch(`/api/matches/${MATCH_ID}/predictions/me`);
-    state.myPredictions = data.predictions || [];
-    renderMyPredictions();
-  } catch {
-    // ignore
-  }
-}
-
 /* ---------------- WebSocket + Reconnect Replay ---------------- */
 function wsUrl() {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -547,12 +719,12 @@ function wsUrl() {
 }
 
 function connectWS() {
-  if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) {
-    return;
-  }
-  setConnStatus("reconnecting", state.reconnectAttempt > 0 ? `Replaying from #${state.lastSeq}…` : "Connecting…");
+  if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) return;
+  setConnStatus("reconnecting", state.reconnectAttempt > 0 ? `Replaying #${state.lastSeq}…` : "Connecting…");
   const ws = new WebSocket(wsUrl());
   state.ws = ws;
+
+  let isReplaying = true;
 
   ws.onopen = () => {
     state.reconnectAttempt = 0;
@@ -572,16 +744,28 @@ function connectWS() {
       renderFeed();
       $("seq-badge").textContent = `seq #${state.lastSeq}`;
 
-      // Visual flash for wickets & boundaries
-      const hero = $("hero-card");
-      if (msg.is_wicket) {
-        hero.classList.remove("flash-wicket");
-        void hero.offsetWidth;
-        hero.classList.add("flash-wicket");
-      } else if (msg.batter_runs >= 4) {
-        hero.classList.remove("flash-boundary");
-        void hero.offsetWidth;
-        hero.classList.add("flash-boundary");
+      // Celebrations + SFX only on live balls (not flood during initial replay)
+      if (!isReplaying) {
+        const hero = $("hero-card");
+        if (msg.is_wicket) {
+          hero.classList.remove("flash-wicket", "flash-four", "flash-six");
+          void hero.offsetWidth;
+          hero.classList.add("flash-wicket");
+          showMomentBanner("wicket", "WICKET!");
+          playSfx("wicket");
+        } else if (msg.batter_runs === 6) {
+          hero.classList.remove("flash-wicket", "flash-four", "flash-six");
+          void hero.offsetWidth;
+          hero.classList.add("flash-six");
+          showMomentBanner("six", "MASSIVE SIX!");
+          playSfx("six");
+        } else if (msg.batter_runs === 4) {
+          hero.classList.remove("flash-wicket", "flash-four", "flash-six");
+          void hero.offsetWidth;
+          hero.classList.add("flash-four");
+          showMomentBanner("four", "CRACKING FOUR!");
+          playSfx("four");
+        }
       }
       refreshMatchDetail();
       return;
@@ -592,21 +776,18 @@ function connectWS() {
       if (target) {
         target.commentary = msg.commentary;
         renderFeed();
+        if (!isReplaying && state.soundEnabled && (target.is_wicket || target.batter_runs >= 4)) {
+          speakText(msg.commentary);
+        }
       }
       return;
     }
 
     if (msg.type === "chat") {
       if (!state.chat.some((c) => c.id === msg.id)) {
-        // Reconcile optimistic placeholder from this same user & text if WS arrives before HTTP response
-        const optIdx = state.chat.findIndex(
-          (c) => c._optimistic && c.user_id === msg.user_id && c.text === msg.text
-        );
-        if (optIdx !== -1) {
-          state.chat[optIdx] = msg;
-        } else {
-          state.chat.push(msg);
-        }
+        const optIdx = state.chat.findIndex((c) => c._optimistic && c.user_id === msg.user_id && c.text === msg.text);
+        if (optIdx !== -1) state.chat[optIdx] = msg;
+        else state.chat.push(msg);
         if (state.chat.length > 80) state.chat.shift();
         renderChat();
       }
@@ -621,10 +802,7 @@ function connectWS() {
     }
 
     if (msg.type === "over_complete") {
-      toast(
-        `Over ${msg.over} done: ${msg.actual_runs} runs (${msg.actual_bucket}). ${msg.scored_count} prediction(s) scored!`,
-        "info"
-      );
+      toast(`Over ${msg.over} done: ${msg.actual_runs} runs (${msg.actual_bucket}). ${msg.scored_count} prediction(s) scored!`, "info");
       loadMyPredictions();
       return;
     }
@@ -639,11 +817,7 @@ function connectWS() {
     if (msg.type === "wicket_alert") {
       toast(`${msg.title} — ${msg.body}`, "wicket", 5500);
       if (state.alertsEnabled && "Notification" in window && Notification.permission === "granted") {
-        try {
-          new Notification(msg.title, { body: msg.body, icon: "/icon.svg", tag: "krikbuzz-wicket" });
-        } catch {
-          // ignore
-        }
+        try { new Notification(msg.title, { body: msg.body, icon: "/icon.svg", tag: "krikbuzz-wicket" }); } catch { /* ignore */ }
       }
       return;
     }
@@ -655,35 +829,32 @@ function connectWS() {
       renderFeed();
       renderSummaries();
       refreshMatchDetail();
+      loadMatches();
       loadMyPredictions();
       toast("New live match cycle started!", "info");
       return;
     }
 
     if (msg.type === "sync") {
+      isReplaying = false;
       $("viewers-count").textContent = `${msg.viewers || 1} watching`;
       if (msg.replayed_count > 0 && state.seenSeqs.size > msg.replayed_count) {
-        toast(`Caught up ${msg.replayed_count} missed ball(s) in order!`, "info");
+        toast(`Replayed ${msg.replayed_count} missed ball(s) in exact order!`, "info");
       }
+      renderMatchStrip();
       return;
     }
   };
 
   ws.onclose = () => {
     state.ws = null;
-    if (!navigator.onLine) {
-      setConnStatus("offline", "Offline");
-      return;
-    }
+    if (!navigator.onLine) { setConnStatus("offline", "Offline"); return; }
     setConnStatus("reconnecting", "Reconnecting…");
     const delay = Math.min(8000, 600 * Math.pow(1.6, state.reconnectAttempt++));
     clearTimeout(state.reconnectTimer);
     state.reconnectTimer = setTimeout(connectWS, delay);
   };
-
-  ws.onerror = () => {
-    ws.close();
-  };
+  ws.onerror = () => ws.close();
 }
 
 /* ---------------- Auth Modal ---------------- */
@@ -700,9 +871,7 @@ function openAuthModal(mode = "login") {
   setTimeout(() => (mode === "signup" ? $("auth-name") : $("auth-email")).focus(), 30);
 }
 
-function closeAuthModal() {
-  $("auth-modal").hidden = true;
-}
+function closeAuthModal() { $("auth-modal").hidden = true; }
 
 function saveSession(token, user) {
   state.token = token;
@@ -710,6 +879,8 @@ function saveSession(token, user) {
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(USER_KEY, JSON.stringify(user));
   renderAuthUI();
+  renderLeaderboard();
+  renderChat();
   loadMyPredictions();
 }
 
@@ -719,36 +890,50 @@ function clearSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
   renderAuthUI();
+  renderLeaderboard();
+  renderChat();
   loadMyPredictions();
 }
 
-/* ---------------- Event Listeners ---------------- */
+/* ---------------- Event Wiring ---------------- */
 function wireEvents() {
-  // Mobile tab navigation
+  // Mobile tab nav
   document.querySelectorAll(".mobile-nav button").forEach((btn) => {
     btn.addEventListener("click", () => {
       const tab = btn.dataset.nav;
       state.activeTab = tab;
       document.querySelectorAll(".mobile-nav button").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".panel").forEach((panel) => {
-        panel.classList.toggle("mobile-hidden", panel.dataset.tab !== tab);
-      });
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("mobile-hidden", p.dataset.tab !== tab));
     });
   });
 
   // Scorecard innings switch
-  $("sc-inn1-btn").addEventListener("click", () => {
-    state.selectedInnings = 1;
-    renderScorecardTable();
+  $("sc-inn1-btn").addEventListener("click", () => { state.selectedInnings = 1; renderScorecardTable(); });
+  $("sc-inn2-btn").addEventListener("click", () => { if (!$("sc-inn2-btn").disabled) { state.selectedInnings = 2; renderScorecardTable(); } });
+
+  // Crowd emoji reactions
+  document.querySelectorAll(".react-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const emoji = btn.dataset.emoji;
+      spawnFloatingEmoji(emoji);
+      spawnFloatingEmoji(emoji);
+    });
   });
-  $("sc-inn2-btn").addEventListener("click", () => {
-    if (!$("sc-inn2-btn").disabled) {
-      state.selectedInnings = 2;
-      renderScorecardTable();
+
+  // Stadium SFX toggle
+  $("sound-btn").addEventListener("click", () => {
+    state.soundEnabled = !state.soundEnabled;
+    $("sound-btn").setAttribute("aria-pressed", String(state.soundEnabled));
+    $("sound-btn").classList.toggle("btn-active-on", state.soundEnabled);
+    $("sound-label").textContent = state.soundEnabled ? "SFX On" : "SFX Off";
+    if (state.soundEnabled) {
+      ensureAudioCtx();
+      playSfx("four");
+      toast("Stadium sound FX & highlight commentary audio enabled!", "info");
     }
   });
 
-  // Demo credential quick-fill buttons for reviewers
+  // Demo quick-fill buttons
   $("fill-fan-btn").addEventListener("click", () => {
     openAuthModal("login");
     $("auth-email").value = "fan@krikbuzz.live";
@@ -760,48 +945,39 @@ function wireEvents() {
     $("auth-password").value = "Admin@Krikbuzz2026";
   });
 
-  // Reviewer Guide & live telemetry modal
-  const openReviewerModal = async () => {
+  // Reviewer Guide modal
+  $("reviewer-open-btn").addEventListener("click", async () => {
     $("reviewer-modal").hidden = false;
     try {
       const h = await apiFetch("/api/health");
+      const providers = Array.isArray(h.llm_providers) && h.llm_providers.length ? h.llm_providers.join(" → ") : (h.llm_provider || "deterministic");
       $("telemetry-grid").innerHTML = `
         <div class="telemetry-tile"><span class="k">API Status</span><span class="v">${escapeHtml(h.status)}</span></div>
         <div class="telemetry-tile"><span class="k">Instance ID</span><span class="v">${escapeHtml(h.instance_id || "single")}</span></div>
         <div class="telemetry-tile"><span class="k">Database</span><span class="v">${escapeHtml(h.db_mode || "sqlite-wal")}</span></div>
-        <div class="telemetry-tile"><span class="k">Redis Pub/Sub</span><span class="v">${h.redis_pubsub ? "active" : "in-process"}</span></div>
-        <div class="telemetry-tile"><span class="k">LLM Provider</span><span class="v">${escapeHtml(h.llm_provider || "deterministic")}</span></div>
+        <div class="telemetry-tile"><span class="k">Redis Pub/Sub</span><span class="v">${h.redis_pubsub ? "active (G1)" : "in-process"}</span></div>
+        <div class="telemetry-tile"><span class="k">LLM Chain</span><span class="v">${escapeHtml(providers)}</span></div>
         <div class="telemetry-tile"><span class="k">WS Clients</span><span class="v">${escapeHtml(h.ws_connections ?? 0)} live</span></div>
       `;
     } catch (err) {
-      $("telemetry-grid").innerHTML = `<div class="inline-msg error">Failed to read telemetry: ${escapeHtml(err.message)}</div>`;
+      $("telemetry-grid").innerHTML = `<div class="inline-msg error">Telemetry unavailable: ${escapeHtml(err.message)}</div>`;
     }
-  };
-  $("reviewer-open-btn").addEventListener("click", openReviewerModal);
-  $("reviewer-close-btn").addEventListener("click", () => {
-    $("reviewer-modal").hidden = true;
   });
-  $("reviewer-modal").addEventListener("click", (e) => {
-    if (e.target === $("reviewer-modal")) $("reviewer-modal").hidden = true;
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !$("reviewer-modal").hidden) $("reviewer-modal").hidden = true;
-  });
+  $("reviewer-close-btn").addEventListener("click", () => { $("reviewer-modal").hidden = true; });
+  $("reviewer-modal").addEventListener("click", (e) => { if (e.target === $("reviewer-modal")) $("reviewer-modal").hidden = true; });
 
   // Auth modal
   $("auth-open-btn").addEventListener("click", () => openAuthModal("login"));
   $("auth-close-btn").addEventListener("click", closeAuthModal);
-  $("logout-btn").addEventListener("click", () => {
-    clearSession();
-    toast("Signed out", "info");
-  });
+  $("logout-btn").addEventListener("click", () => { clearSession(); toast("Signed out", "info"); });
   $("tab-login").addEventListener("click", () => openAuthModal("login"));
   $("tab-signup").addEventListener("click", () => openAuthModal("signup"));
-  $("auth-modal").addEventListener("click", (e) => {
-    if (e.target === $("auth-modal")) closeAuthModal();
-  });
+  $("auth-modal").addEventListener("click", (e) => { if (e.target === $("auth-modal")) closeAuthModal(); });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !$("auth-modal").hidden) closeAuthModal();
+    if (e.key === "Escape") {
+      if (!$("auth-modal").hidden) closeAuthModal();
+      if (!$("reviewer-modal").hidden) $("reviewer-modal").hidden = true;
+    }
   });
 
   $("auth-form").addEventListener("submit", async (e) => {
@@ -810,19 +986,9 @@ function wireEvents() {
     const email = $("auth-email").value.trim();
     const password = $("auth-password").value;
     const name = $("auth-name").value.trim();
-
-    if (state.authMode === "signup" && !name) {
-      showInline($("auth-error"), "Please enter your display name.");
-      return;
-    }
-    if (!email || !email.includes("@")) {
-      showInline($("auth-error"), "Please enter a valid email address.");
-      return;
-    }
-    if (password.length < 6) {
-      showInline($("auth-error"), "Password must be at least 6 characters.");
-      return;
-    }
+    if (state.authMode === "signup" && !name) return showInline($("auth-error"), "Please enter your display name.");
+    if (!email || !email.includes("@")) return showInline($("auth-error"), "Please enter a valid email address.");
+    if (password.length < 6) return showInline($("auth-error"), "Password must be at least 6 characters.");
 
     $("auth-submit-btn").disabled = true;
     try {
@@ -851,15 +1017,11 @@ function wireEvents() {
 
   $("pred-submit-btn").addEventListener("click", async () => {
     hideInline($("pred-msg"));
-    if (!state.user) {
-      openAuthModal("login");
-      return;
-    }
+    if (!state.user) return openAuthModal("login");
     const label = $("pred-next-label");
     const innings = Number(label.dataset.innings);
     const over = Number(label.dataset.over);
     if (!innings || !over || !state.selectedBucket) return;
-
     $("pred-submit-btn").disabled = true;
     try {
       await apiFetch(`/api/matches/${MATCH_ID}/predictions`, {
@@ -875,41 +1037,21 @@ function wireEvents() {
     }
   });
 
-  // Fan chat (optimistic UI with automatic rollback on HTTP 422 / 429 / network failure)
+  // Optimistic Fan Stand Chat with automatic rollback on HTTP 422 / 429
   $("chat-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideInline($("chat-msg"));
-    if (!state.user) {
-      openAuthModal("login");
-      return;
-    }
+    if (!state.user) return openAuthModal("login");
     const text = $("chat-input").value.trim();
-    if (!text) {
-      showInline($("chat-msg"), "Type a message first.");
-      return;
-    }
+    if (!text) return showInline($("chat-msg"), "Type a message first.");
 
     const tempId = `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const optimisticMsg = {
-      type: "chat",
-      id: tempId,
-      user_id: state.user.id,
-      user_name: state.user.name,
-      user_role: state.user.role,
-      text,
-      created_at: Date.now() / 1000,
-      _optimistic: true,
-    };
-    state.chat.push(optimisticMsg);
+    state.chat.push({ type: "chat", id: tempId, user_id: state.user.id, user_name: state.user.name, user_role: state.user.role, text, created_at: Date.now() / 1000, _optimistic: true });
     renderChat();
     $("chat-input").value = "";
     $("chat-send-btn").disabled = true;
-
     try {
-      const data = await apiFetch(`/api/matches/${MATCH_ID}/chat`, {
-        method: "POST",
-        body: JSON.stringify({ text }),
-      });
+      const data = await apiFetch(`/api/matches/${MATCH_ID}/chat`, { method: "POST", body: JSON.stringify({ text }) });
       const confirmed = data.message;
       const optIdx = state.chat.findIndex((c) => c.id === tempId);
       if (state.chat.some((c) => c.id === confirmed.id)) {
@@ -921,7 +1063,6 @@ function wireEvents() {
       }
       renderChat();
     } catch (err) {
-      // Roll back optimistic bubble on 422 (AI moderation), 429 (rate limit), or error
       state.chat = state.chat.filter((c) => c.id !== tempId);
       renderChat();
       $("chat-input").value = text;
@@ -931,29 +1072,28 @@ function wireEvents() {
     }
   });
 
-  // Ask the Match
+  // Ask the Match AI (with Listen & Refusal tags)
   async function submitAsk(questionText) {
     hideInline($("ask-msg"));
     const question = questionText.trim();
-    if (!question) {
-      showInline($("ask-msg"), "Enter a question about the match.");
-      return;
-    }
+    if (!question) return showInline($("ask-msg"), "Enter a question about the match.");
     $("ask-send-btn").disabled = true;
     try {
-      const data = await apiFetch(`/api/matches/${MATCH_ID}/ask`, {
-        method: "POST",
-        body: JSON.stringify({ question }),
-      });
+      const data = await apiFetch(`/api/matches/${MATCH_ID}/ask`, { method: "POST", body: JSON.stringify({ question }) });
       const hist = $("ask-history");
       if (hist.querySelector(".empty-state")) hist.innerHTML = "";
       const item = document.createElement("div");
+      const metaText = data.refused ? "Refused · outside stored data" : `Grounded DB facts · ${escapeHtml(data.provider || "verified")}`;
       item.innerHTML = `
         <div class="ask-q">Q: ${escapeHtml(question)}</div>
         <div class="ask-a ${data.refused ? "refused" : ""}">
-          ${escapeHtml(data.answer)}
-          <div class="ask-meta">${data.refused ? "Refused — outside stored data" : `Verified DB facts · ${escapeHtml(data.provider || "grounded")}`}</div>
+          <div>${escapeHtml(data.answer)}</div>
+          <div class="ask-meta-row">
+            <span class="ask-meta">${metaText}</span>
+            <button type="button" class="btn-sm btn-ghost listen-btn" style="padding:2px 7px;font-size:0.66rem;">Listen</button>
+          </div>
         </div>`;
+      item.querySelector(".listen-btn").addEventListener("click", () => speakText(data.answer));
       hist.appendChild(item);
       hist.scrollTop = hist.scrollHeight;
       $("ask-input").value = "";
@@ -964,19 +1104,10 @@ function wireEvents() {
     }
   }
 
-  $("ask-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    submitAsk($("ask-input").value);
-  });
+  $("ask-form").addEventListener("submit", (e) => { e.preventDefault(); submitAsk($("ask-input").value); });
+  document.querySelectorAll(".ask-chip").forEach((c) => c.addEventListener("click", () => { $("ask-input").value = c.dataset.q; submitAsk(c.dataset.q); }));
 
-  document.querySelectorAll(".ask-chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      $("ask-input").value = chip.dataset.q;
-      submitAsk(chip.dataset.q);
-    });
-  });
-
-  // Bonus: Voice "Ask the match" (Web Speech API)
+  // Voice Ask (Web Speech API)
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceBtn = $("voice-btn");
   if (!SpeechRec) {
@@ -984,106 +1115,66 @@ function wireEvents() {
     voiceBtn.disabled = true;
   } else {
     const rec = new SpeechRec();
-    rec.lang = "en-IN";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onstart = () => {
-      voiceBtn.classList.add("listening");
-      voiceBtn.textContent = "…";
-    };
-    rec.onend = () => {
-      voiceBtn.classList.remove("listening");
-      voiceBtn.textContent = "Mic";
-    };
+    rec.lang = "en-IN"; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.onstart = () => voiceBtn.classList.add("listening");
+    rec.onend = () => voiceBtn.classList.remove("listening");
     rec.onresult = (event) => {
       const spoken = event.results?.[0]?.[0]?.transcript || "";
-      if (spoken) {
-        $("ask-input").value = spoken;
-        submitAsk(spoken);
-      }
+      if (spoken) { $("ask-input").value = spoken; submitAsk(spoken); }
     };
-    rec.onerror = () => {
-      showInline($("ask-msg"), "Could not capture voice input. Try typing your question.");
-    };
-    voiceBtn.addEventListener("click", () => {
-      try {
-        rec.start();
-      } catch {
-        // already listening
-      }
-    });
+    rec.onerror = () => showInline($("ask-msg"), "Could not capture voice input. Try typing.");
+    voiceBtn.addEventListener("click", () => { try { rec.start(); } catch { /* ignore */ } });
   }
 
-  // Bonus: Push notification alerts toggle (wires VAPID Web Push when configured + Notification API fallback)
+  // Web Push Wicket Alerts
   function urlBase64ToUint8Array(base64String) {
     const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
     const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
     const rawData = atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
-    return outputArray;
+    return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
   }
 
   $("push-btn").addEventListener("click", async () => {
-    if (!("Notification" in window)) {
-      toast("Browser notifications not supported on this device.", "warn");
-      return;
-    }
+    if (!("Notification" in window)) return toast("Browser notifications not supported on this device.", "warn");
     if (state.alertsEnabled) {
       state.alertsEnabled = false;
       $("push-btn").setAttribute("aria-pressed", "false");
-      $("push-btn").textContent = "Alerts";
-      toast("Wicket alerts muted.", "info");
-      return;
+      $("push-btn").classList.remove("btn-active-on");
+      $("push-label").textContent = "Alerts";
+      return toast("Wicket alerts muted.", "info");
     }
     const perm = await Notification.requestPermission();
-    if (perm !== "granted") {
-      toast("Notification permission denied. In-app wicket banners remain active.", "warn");
-      return;
-    }
-    // Subscribe to Web Push API if VAPID public key is configured on the server
+    if (perm !== "granted") return toast("Permission denied — in-app wicket banners stay active.", "warn");
     if ("serviceWorker" in navigator && "PushManager" in window) {
       try {
         const { public_key } = await apiFetch("/api/push/public-key");
         if (public_key) {
           const reg = await navigator.serviceWorker.ready;
-          const sub =
-            (await reg.pushManager.getSubscription()) ||
-            (await reg.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: urlBase64ToUint8Array(public_key),
-            }));
-          await apiFetch("/api/push/subscribe", {
-            method: "POST",
-            body: JSON.stringify(sub.toJSON()),
-          });
+          const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(public_key) }));
+          await apiFetch("/api/push/subscribe", { method: "POST", body: JSON.stringify(sub.toJSON()) });
         }
-      } catch {
-        // Gracefully fall back to live WS Notification API
-      }
+      } catch { /* fallback to WS Notification API */ }
     }
     state.alertsEnabled = true;
     $("push-btn").setAttribute("aria-pressed", "true");
-    $("push-btn").textContent = "Alerts On";
+    $("push-btn").classList.add("btn-active-on");
+    $("push-label").textContent = "Alerts On";
     toast("Wicket push alerts enabled!", "info");
   });
 
-  // Live reconnect/replay demonstration button
+  // Live Replay Test button
   $("reconnect-demo-btn").addEventListener("click", () => {
-    if (!state.ws) {
-      connectWS();
-      return;
-    }
+    if (!state.ws) return connectWS();
     const prevSeq = state.lastSeq;
-    toast(`Dropping socket at seq #${prevSeq} for 3.5s to test replay…`, "warn", 3500);
-    setConnStatus("reconnecting", `Paused at #${prevSeq}…`);
+    toast(`Dropping socket at seq #${prevSeq} for 3.5s to prove replay…`, "warn", 3500);
+    setConnStatus("reconnecting", `Paused #${prevSeq}`);
     state.ws.onclose = null;
     state.ws.close();
     state.ws = null;
     setTimeout(() => connectWS(), 3500);
   });
 
-  // Admin simulator controls
+  // Admin Simulator Controls
   document.querySelectorAll("[data-sim]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const action = btn.dataset.sim;
@@ -1095,12 +1186,8 @@ function wireEvents() {
       else if (action === "no-ball") payload = { action: "step", extra_type: "no-ball", extra_runs: 1, batter_runs: 1 };
       else if (action === "reset") payload = { action: "reset" };
       else if (action === "toggle") payload = { action: state.simRunning ? "stop" : "start" };
-
       try {
-        const res = await apiFetch(`/api/matches/${MATCH_ID}/simulate`, {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
+        const res = await apiFetch(`/api/matches/${MATCH_ID}/simulate`, { method: "POST", body: JSON.stringify(payload) });
         if (action === "toggle") {
           state.simRunning = res.status === "started";
           $("sim-toggle-btn").textContent = state.simRunning ? "Pause Auto" : "Resume Auto";
@@ -1112,23 +1199,10 @@ function wireEvents() {
     });
   });
 
-  // Online / Offline listeners
-  window.addEventListener("offline", () => {
-    $("offline-banner").hidden = false;
-    setConnStatus("offline", "Offline");
-  });
-  window.addEventListener("online", () => {
-    $("offline-banner").hidden = true;
-    connectWS();
-    refreshMatchDetail();
-  });
-
-  // Periodic keepalive
-  setInterval(() => {
-    if (state.ws && state.ws.readyState === WebSocket.OPEN) {
-      state.ws.send("ping");
-    }
-  }, 25000);
+  window.addEventListener("offline", () => { $("offline-banner").hidden = false; setConnStatus("offline", "Offline"); });
+  window.addEventListener("online", () => { $("offline-banner").hidden = true; connectWS(); refreshMatchDetail(); });
+  setInterval(() => { if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send("ping"); }, 25000);
+  setInterval(loadMatches, 15000);
 }
 
 async function validateSessionOnBoot() {
@@ -1143,15 +1217,10 @@ async function validateSessionOnBoot() {
   }
 }
 
-/* ---------------- Boot ---------------- */
 async function boot() {
   renderAuthUI();
   wireEvents();
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
-  }
-
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   $("offline-banner").hidden = navigator.onLine;
   await validateSessionOnBoot();
   await loadInitialData();
