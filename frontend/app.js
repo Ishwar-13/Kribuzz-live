@@ -460,13 +460,16 @@ function renderChat() {
   }
   box.innerHTML = state.chat
     .map((m) => {
-      const t = new Date((m.created_at || Date.now() / 1000) * 1000).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+      const t = m._optimistic
+        ? "Sending…"
+        : new Date((m.created_at || Date.now() / 1000) * 1000).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
       const roleClass = m.user_role === "admin" ? "role-admin" : "";
+      const optClass = m._optimistic ? "optimistic" : "";
       return `
-        <div class="chat-msg">
+        <div class="chat-msg ${optClass}">
           <div class="chat-msg-head">
             <strong class="${roleClass}">${escapeHtml(m.user_name)}${m.user_role === "admin" ? " (Admin)" : ""}</strong>
             <span>${escapeHtml(t)}</span>
@@ -595,7 +598,15 @@ function connectWS() {
 
     if (msg.type === "chat") {
       if (!state.chat.some((c) => c.id === msg.id)) {
-        state.chat.push(msg);
+        // Reconcile optimistic placeholder from this same user & text if WS arrives before HTTP response
+        const optIdx = state.chat.findIndex(
+          (c) => c._optimistic && c.user_id === msg.user_id && c.text === msg.text
+        );
+        if (optIdx !== -1) {
+          state.chat[optIdx] = msg;
+        } else {
+          state.chat.push(msg);
+        }
         if (state.chat.length > 80) state.chat.shift();
         renderChat();
       }
@@ -864,7 +875,7 @@ function wireEvents() {
     }
   });
 
-  // Fan chat
+  // Fan chat (optimistic UI with automatic rollback on HTTP 422 / 429 / network failure)
   $("chat-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideInline($("chat-msg"));
@@ -877,14 +888,43 @@ function wireEvents() {
       showInline($("chat-msg"), "Type a message first.");
       return;
     }
+
+    const tempId = `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const optimisticMsg = {
+      type: "chat",
+      id: tempId,
+      user_id: state.user.id,
+      user_name: state.user.name,
+      user_role: state.user.role,
+      text,
+      created_at: Date.now() / 1000,
+      _optimistic: true,
+    };
+    state.chat.push(optimisticMsg);
+    renderChat();
+    $("chat-input").value = "";
     $("chat-send-btn").disabled = true;
+
     try {
-      await apiFetch(`/api/matches/${MATCH_ID}/chat`, {
+      const data = await apiFetch(`/api/matches/${MATCH_ID}/chat`, {
         method: "POST",
         body: JSON.stringify({ text }),
       });
-      $("chat-input").value = "";
+      const confirmed = data.message;
+      const optIdx = state.chat.findIndex((c) => c.id === tempId);
+      if (state.chat.some((c) => c.id === confirmed.id)) {
+        if (optIdx !== -1) state.chat.splice(optIdx, 1);
+      } else if (optIdx !== -1) {
+        state.chat[optIdx] = confirmed;
+      } else {
+        state.chat.push(confirmed);
+      }
+      renderChat();
     } catch (err) {
+      // Roll back optimistic bubble on 422 (AI moderation), 429 (rate limit), or error
+      state.chat = state.chat.filter((c) => c.id !== tempId);
+      renderChat();
+      $("chat-input").value = text;
       showInline($("chat-msg"), err.message, "error");
     } finally {
       $("chat-send-btn").disabled = false;
@@ -974,7 +1014,16 @@ function wireEvents() {
     });
   }
 
-  // Bonus: Push notification alerts toggle
+  // Bonus: Push notification alerts toggle (wires VAPID Web Push when configured + Notification API fallback)
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
   $("push-btn").addEventListener("click", async () => {
     if (!("Notification" in window)) {
       toast("Browser notifications not supported on this device.", "warn");
@@ -991,6 +1040,27 @@ function wireEvents() {
     if (perm !== "granted") {
       toast("Notification permission denied. In-app wicket banners remain active.", "warn");
       return;
+    }
+    // Subscribe to Web Push API if VAPID public key is configured on the server
+    if ("serviceWorker" in navigator && "PushManager" in window) {
+      try {
+        const { public_key } = await apiFetch("/api/push/public-key");
+        if (public_key) {
+          const reg = await navigator.serviceWorker.ready;
+          const sub =
+            (await reg.pushManager.getSubscription()) ||
+            (await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(public_key),
+            }));
+          await apiFetch("/api/push/subscribe", {
+            method: "POST",
+            body: JSON.stringify(sub.toJSON()),
+          });
+        }
+      } catch {
+        // Gracefully fall back to live WS Notification API
+      }
     }
     state.alertsEnabled = true;
     $("push-btn").setAttribute("aria-pressed", "true");
