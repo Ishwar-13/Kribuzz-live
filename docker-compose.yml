@@ -1,0 +1,56 @@
+# Multi-instance WebSocket scaling proof (G1: 2 app instances + Redis pub/sub + Nginx)
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app-1:
+    build: .
+    environment:
+      - PORT=8000
+      - REDIS_URL=redis://redis:6379/0
+      - ENABLE_SIMULATOR=true
+      - SQLITE_PATH=/shared/krikbuzz.db
+    volumes:
+      - shared-data:/shared
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  app-2:
+    build: .
+    environment:
+      - PORT=8000
+      - REDIS_URL=redis://redis:6379/0
+      - ENABLE_SIMULATOR=false
+      - SQLITE_PATH=/shared/krikbuzz.db
+    volumes:
+      - shared-data:/shared
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app-1
+      - app-2
+    restart: unless-stopped
+
+volumes:
+  shared-data:

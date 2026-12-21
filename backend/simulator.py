@@ -1,0 +1,319 @@
+"""Always-live cricket ball simulator driving the `demo` match (looping, monotonic seq)."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import random
+from dataclasses import dataclass
+from typing import Any
+
+from backend.config import settings
+from backend.cricket import (
+    TEAMS,
+    bucket_for_runs,
+    build_innings_scorecard,
+    calc_run_rate,
+    format_overs,
+    is_legal_ball,
+    score_prediction,
+)
+
+logger = logging.getLogger("krikbuzz.sim")
+
+# Weighted T20 outcomes: (batter_runs, extra_runs, extra_type, is_wicket, wicket_type, weight)
+OUTCOMES = [
+    (0, 0, "none", False, None, 26),
+    (1, 0, "none", False, None, 28),
+    (2, 0, "none", False, None, 10),
+    (3, 0, "none", False, None, 2),
+    (4, 0, "none", False, None, 13),
+    (6, 0, "none", False, None, 7),
+    (0, 1, "wide", False, None, 4),
+    (0, 1, "no-ball", False, None, 2),
+    (0, 1, "leg-bye", False, None, 2),
+    (0, 0, "none", True, "bowled", 2),
+    (0, 0, "none", True, "caught", 3),
+    (0, 0, "none", True, "lbw", 1),
+]
+_WEIGHTS = [o[5] for o in OUTCOMES]
+
+
+@dataclass
+class InningsRuntime:
+    striker_idx: int = 0
+    non_striker_idx: int = 1
+    next_batter_idx: int = 2
+    wickets: int = 0
+    runs: int = 0
+    legal_balls: int = 0
+
+
+class MatchSimulator:
+    """Drives realistic cricket deliveries and broadcasts every ball in <50ms."""
+
+    def __init__(self, db: Any, ws_hub: Any, ai_service: Any, push_service: Any) -> None:
+        self.db = db
+        self.ws_hub = ws_hub
+        self.ai_service = ai_service
+        self.push_service = push_service
+        self._task: asyncio.Task[None] | None = None
+        self._running = False
+        self._step_lock = asyncio.Lock()
+        self._rng = random.Random()
+        self._bg_tasks: set[asyncio.Task[None]] = set()
+
+    def start(self) -> None:
+        if self._task is not None and not self._task.done():
+            return
+        self._running = True
+        self._task = asyncio.create_task(self._loop())
+
+    async def stop(self) -> None:
+        self._running = False
+        if self._task:
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
+        for t in list(self._bg_tasks):
+            t.cancel()
+        self._bg_tasks.clear()
+
+    def _spawn_bg(self, coro: Any) -> None:
+        task = asyncio.create_task(coro)
+        self._bg_tasks.add(task)
+        task.add_done_callback(self._bg_tasks.discard)
+
+    async def _loop(self) -> None:
+        logger.info("Demo match simulator started (interval=%.1fs)", settings.simulator_interval_sec)
+        try:
+            while self._running:
+                match = self.db.get_match("demo")
+                if match and bool(match.get("simulator_running", 1)):
+                    try:
+                        paused = await self.step_match("demo")
+                        if paused:
+                            await asyncio.sleep(settings.cycle_pause_sec)
+                            continue
+                    except Exception as exc:
+                        logger.exception("Simulator step error: %s", exc)
+                await asyncio.sleep(settings.simulator_interval_sec)
+        except asyncio.CancelledError:
+            raise
+
+    def _derive_innings_state(self, balls: list[dict[str, Any]]) -> InningsRuntime:
+        st = InningsRuntime()
+        for b in balls:
+            total = int(b["total_runs"])
+            bat_runs = int(b["batter_runs"])
+            extra_type = b["extra_type"]
+            st.runs += total
+            if b["is_wicket"]:
+                st.wickets += 1
+                st.striker_idx = st.next_batter_idx
+                st.next_batter_idx = min(st.next_batter_idx + 1, 10)
+            if is_legal_ball(extra_type):
+                st.legal_balls += 1
+                if bat_runs % 2 == 1 and extra_type == "none":
+                    st.striker_idx, st.non_striker_idx = st.non_striker_idx, st.striker_idx
+                if st.legal_balls % 6 == 0:
+                    st.striker_idx, st.non_striker_idx = st.non_striker_idx, st.striker_idx
+        return st
+
+    async def step_match(self, match_id: str, custom: dict[str, Any] | None = None) -> bool:
+        """Advance match by one delivery. Returns True if a completed cycle rolled over."""
+        async with self._step_lock:
+            match = self.db.get_match(match_id)
+            if not match:
+                raise KeyError(f"Match {match_id} not found")
+
+            cycle = int(match["current_cycle"])
+            max_overs = int(match["max_overs"])
+            team_a = match["team_a"]
+            team_b = match["team_b"]
+
+            cycle_balls = self.db.get_cycle_balls(match_id, cycle)
+            inn1_balls = [b for b in cycle_balls if int(b["innings"]) == 1]
+            inn2_balls = [b for b in cycle_balls if int(b["innings"]) == 2]
+
+            inn1_card = build_innings_scorecard(inn1_balls, team_a, team_b, max_overs)
+            if inn1_card["completed"]:
+                target = inn1_card["runs"] + 1
+                inn2_card = build_innings_scorecard(inn2_balls, team_b, team_a, max_overs, target=target)
+                if inn2_card["completed"]:
+                    # Match over -> start a fresh cycle while keeping seq monotonically increasing!
+                    if custom is None:
+                        new_cycle = self.db.start_new_cycle(match_id)
+                        await self.ws_hub.publish(
+                            match_id,
+                            {
+                                "type": "cycle_reset",
+                                "match_id": match_id,
+                                "cycle": new_cycle,
+                                "message": "New live match cycle started!",
+                            },
+                        )
+                        return True
+                    return True
+                innings_num = 2
+                batting_team, bowling_team = team_b, team_a
+                current_balls = inn2_balls
+                target_val: int | None = target
+            else:
+                innings_num = 1
+                batting_team, bowling_team = team_a, team_b
+                current_balls = inn1_balls
+                target_val = None
+
+            rt = self._derive_innings_state(current_balls)
+            batters_pool = TEAMS[batting_team]["batters"]
+            bowlers_pool = TEAMS[bowling_team]["bowlers"]
+
+            over_num = (rt.legal_balls // 6) + 1
+            ball_in_over = (rt.legal_balls % 6) + 1
+            batter = batters_pool[min(rt.striker_idx, len(batters_pool) - 1)]
+            bowler = bowlers_pool[(over_num - 1) % len(bowlers_pool)]
+
+            if custom:
+                batter_runs = int(custom.get("batter_runs", 0))
+                extra_type = str(custom.get("extra_type", "none"))
+                extra_runs = int(custom.get("extra_runs", 1 if extra_type in ("wide", "no-ball", "bye", "leg-bye") else 0))
+                is_wicket = bool(custom.get("is_wicket", False))
+                wicket_type = custom.get("wicket_type") or ("bowled" if is_wicket else None)
+            else:
+                batter_runs, extra_runs, extra_type, is_wicket, wicket_type, _ = self._rng.choices(
+                    OUTCOMES, weights=_WEIGHTS, k=1
+                )[0]
+
+            total_runs = batter_runs + extra_runs
+            legal = is_legal_ball(extra_type)
+            new_runs = rt.runs + total_runs
+            new_wickets = rt.wickets + (1 if is_wicket else 0)
+            new_legal = rt.legal_balls + (1 if legal else 0)
+            new_overs = format_overs(new_legal)
+            new_rr = calc_run_rate(new_runs, new_legal)
+            ball_label = f"{over_num - 1}.{ball_in_over}" if legal else f"{over_num - 1}.{ball_in_over}*"
+
+            saved = self.db.insert_ball_atomic(
+                match_id,
+                {
+                    "cycle": cycle,
+                    "innings": innings_num,
+                    "over": over_num,
+                    "ball_in_over": ball_in_over,
+                    "ball_label": ball_label,
+                    "batter": batter,
+                    "bowler": bowler,
+                    "batter_runs": batter_runs,
+                    "extra_runs": extra_runs,
+                    "extra_type": extra_type,
+                    "total_runs": total_runs,
+                    "is_wicket": is_wicket,
+                    "wicket_type": wicket_type,
+                    "score_runs": new_runs,
+                    "score_wickets": new_wickets,
+                    "score_overs": new_overs,
+                    "run_rate": new_rr,
+                    "commentary": None,
+                },
+            )
+
+            # 1) Broadcast ball immediately — NEVER block on AI commentary!
+            await self.ws_hub.publish(match_id, saved)
+
+            # 2) Spawn async non-blocking 1-line AI commentary
+            self._spawn_bg(self._generate_and_broadcast_commentary(match_id, saved))
+
+            # 3) If wicket, fire Web Push notification asynchronously (Bonus)
+            if is_wicket:
+                self._spawn_bg(
+                    self.push_service.notify_wicket(
+                        match_id=match_id,
+                        title=f"WICKET! {batting_team} {new_runs}/{new_wickets}",
+                        body=f"{batter} ({wicket_type}) b {bowler} • {new_overs} ov",
+                    )
+                )
+
+            # 4) If an over completed (6th legal ball), score predictions atomically & update leaderboard
+            if legal and (new_legal % 6 == 0):
+                over_balls = self.db.get_innings_over_balls(match_id, cycle, innings_num, over_num)
+                actual_runs = sum(int(b["total_runs"]) for b in over_balls)
+                actual_bucket = bucket_for_runs(actual_runs)
+                scored = self.db.score_over_predictions(
+                    match_id=match_id,
+                    cycle=cycle,
+                    innings=innings_num,
+                    over=over_num,
+                    actual_runs=actual_runs,
+                    actual_bucket=actual_bucket,
+                    scorer_fn=score_prediction,
+                )
+                leaderboard = self.db.get_leaderboard(match_id)
+                await self.ws_hub.publish(
+                    match_id,
+                    {
+                        "type": "over_complete",
+                        "match_id": match_id,
+                        "innings": innings_num,
+                        "over": over_num,
+                        "actual_runs": actual_runs,
+                        "actual_bucket": actual_bucket,
+                        "scored_count": len(scored),
+                        "scored": scored,
+                    },
+                )
+                await self.ws_hub.publish(
+                    match_id,
+                    {"type": "leaderboard", "match_id": match_id, "entries": leaderboard},
+                )
+
+            # 5) If innings ended, generate AI innings summary (3 highlights, G2)
+            innings_done = (
+                new_wickets >= 10
+                or new_legal >= max_overs * 6
+                or (target_val is not None and new_runs >= target_val)
+            )
+            if innings_done:
+                updated_inn_balls = current_balls + [saved]
+                card = build_innings_scorecard(
+                    updated_inn_balls, batting_team, bowling_team, max_overs, target=target_val
+                )
+                self._spawn_bg(self._generate_and_broadcast_summary(match_id, cycle, innings_num, card))
+
+            return False
+
+    async def _generate_and_broadcast_commentary(self, match_id: str, ball: dict[str, Any]) -> None:
+        try:
+            line = await self.ai_service.generate_commentary(ball)
+            self.db.update_ball_commentary(match_id, int(ball["seq"]), line)
+            await self.ws_hub.publish(
+                match_id,
+                {
+                    "type": "commentary",
+                    "match_id": match_id,
+                    "seq": int(ball["seq"]),
+                    "commentary": line,
+                },
+            )
+        except Exception as exc:
+            logger.warning("Commentary task error: %s", exc)
+
+    async def _generate_and_broadcast_summary(
+        self, match_id: str, cycle: int, innings_num: int, scorecard: dict[str, Any]
+    ) -> None:
+        try:
+            highlights = await self.ai_service.generate_innings_summary(innings_num, scorecard)
+            score_summary = f"{scorecard['batting_team_name']} {scorecard['runs']}/{scorecard['wickets']} ({scorecard['overs']} ov)"
+            saved = self.db.save_innings_summary(
+                match_id=match_id,
+                cycle=cycle,
+                innings=innings_num,
+                batting_team=scorecard["batting_team"],
+                score_summary=score_summary,
+                highlights=highlights,
+            )
+            await self.ws_hub.publish(match_id, saved)
+        except Exception as exc:
+            logger.warning("Innings summary task error: %s", exc)
