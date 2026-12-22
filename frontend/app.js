@@ -248,17 +248,17 @@ function renderMatchStrip() {
       }
 
       return `
-        <button type="button" class="gs-match-card ${isLive ? "active" : ""}" data-jump-fixture="${escapeHtml(f.status)}">
+        <button type="button" class="gs-match-card ${isLive ? "active" : ""}" data-jump-fixture="${escapeHtml(f.status)}" title="${escapeHtml(summary)}">
           <div class="gs-mc-top">
             <span class="gs-mc-meta ${badgeCls}">${isLive ? '<span class="gs-live-dot" aria-hidden="true"></span>' : ""}${escapeHtml(metaLabel)}</span>
             <span class="gs-mc-format">${escapeHtml(f.format || "T20")}</span>
           </div>
           <div class="gs-mc-row">
-            <span class="gs-mc-team"><span class="gs-mc-code ${f.team_a === "MUM" ? "mum" : ""}">${escapeHtml(f.team_a)}</span>${escapeHtml(f.team_a_name)}</span>
+            <span class="gs-mc-team"><span class="gs-mc-code ${f.team_a === "MUM" ? "mum" : ""}">${escapeHtml(f.team_a)}</span><span class="gs-mc-name">${escapeHtml(f.team_a_name)}</span></span>
             <span class="gs-mc-score tabular">${escapeHtml(scoreA || "—")}</span>
           </div>
           <div class="gs-mc-row">
-            <span class="gs-mc-team"><span class="gs-mc-code ${f.team_b === "MUM" ? "mum" : ""}">${escapeHtml(f.team_b)}</span>${escapeHtml(f.team_b_name)}</span>
+            <span class="gs-mc-team"><span class="gs-mc-code ${f.team_b === "MUM" ? "mum" : ""}">${escapeHtml(f.team_b)}</span><span class="gs-mc-name">${escapeHtml(f.team_b_name)}</span></span>
             <span class="gs-mc-score tabular">${escapeHtml(scoreB || "—")}</span>
           </div>
           <div class="gs-mc-foot">${escapeHtml(summary)}</div>

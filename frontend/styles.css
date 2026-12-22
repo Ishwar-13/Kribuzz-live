@@ -1389,9 +1389,13 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
 .gs-nav-pills::-webkit-scrollbar { display: none; }
 
 /* Google Sports 2-Row Stacked Match Carousel Cards */
+.match-strip {
+  align-items: stretch;
+  gap: 12px;
+}
 .gs-match-card {
-  flex: 0 0 auto;
-  width: 244px;
+  flex: 0 0 288px;
+  width: 288px;
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid var(--border);
@@ -1399,9 +1403,12 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 .gs-match-card:hover {
@@ -1415,9 +1422,12 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
   box-shadow: inset 3px 0 0 var(--emerald), var(--shadow-sm);
 }
 .gs-mc-top {
+  width: 100%;
+  min-width: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -1428,6 +1438,10 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .gs-mc-meta.live { color: var(--emerald); font-weight: 700; }
 .gs-mc-meta.final { color: var(--forest); }
@@ -1435,6 +1449,7 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  flex-shrink: 0;
   background: var(--emerald);
   animation: pulseDot 1.6s ease-in-out infinite;
 }
@@ -1442,30 +1457,36 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.45; transform: scale(0.85); }
 }
-.gs-mc-format { color: var(--sage); font-weight: 500; }
+.gs-mc-format { color: var(--sage); font-weight: 500; flex-shrink: 0; white-space: nowrap; }
 .gs-mc-row {
+  width: 100%;
+  min-width: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-size: 13px;
   color: var(--forest);
 }
 .gs-mc-team {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 7px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+}
+.gs-mc-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 500;
 }
 .gs-mc-code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
+  width: 32px;
   height: 20px;
   border-radius: 4px;
   font-size: 10px;
@@ -1484,15 +1505,21 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
   color: var(--forest);
   white-space: nowrap;
   flex-shrink: 0;
+  text-align: right;
 }
 .gs-mc-foot {
+  display: block;
+  width: 100%;
+  min-width: 0;
   font-size: 11px;
+  line-height: 1.3;
   color: var(--sage);
   border-top: 1px solid var(--border);
   padding-top: 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: left;
 }
 
 /* Google Sports Symmetrical Matchup Hero Card */
@@ -1747,6 +1774,6 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
 @media (max-width: 640px) {
   .gs-series-id { display: none; }
   .gs-hero { padding: 16px; }
-  .gs-match-card { width: 224px; }
+  .gs-match-card { flex: 0 0 264px; width: 264px; }
   .gs-score-big { font-size: 26px; }
 }
