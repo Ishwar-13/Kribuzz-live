@@ -8,68 +8,8 @@ const MATCH_ID = "demo";
 const SNAPSHOT_KEY = "krikbuzz_scorecard_snapshot_v1";
 const TOKEN_KEY = "krikbuzz_token";
 const USER_KEY = "krikbuzz_user";
-const THEME_KEY = "krikbuzz_theme_v2";
 
-const THEMES = [
-  { id: "stadium-emerald", name: "Stadium Emerald", cat: "dark", mode: "dark", swatches: ["#050a0e", "#0ea5e9", "#f59e0b", "#22c55e"], desc: "Floodlit emerald-carbon · BLR vs MUM" },
-  { id: "sofascore-obsidian", name: "Sofascore Neon", cat: "dark", mode: "dark", swatches: ["#0b0d14", "#141824", "#3b82f6", "#00e676"], desc: "Data-analyst obsidian & neon mint" },
-  { id: "espn-midnight", name: "Midnight Editorial", cat: "dark", mode: "dark", swatches: ["#0a101d", "#111b2e", "#00a3e0", "#f97316"], desc: "Deep navy ESPNcricinfo night vibe" },
-  { id: "ipl-gold", name: "Championship Gold", cat: "dark", mode: "dark", swatches: ["#0d0718", "#170f2b", "#fbbf24", "#8b5cf6"], desc: "Royal indigo & IPL trophy gold" },
-  { id: "oled-carbon", name: "True OLED Black", cat: "dark", mode: "dark", swatches: ["#000000", "#121215", "#38bdf8", "#22c55e"], desc: "Pure pitch black battery saver" },
-  { id: "cyber-pulse", name: "Cyber Arena", cat: "dark", mode: "dark", swatches: ["#070514", "#110c2a", "#22d3ee", "#e879f9"], desc: "Electric cyan & magenta esports" },
-  { id: "crimson-clash", name: "Blood & Fire", cat: "dark", mode: "dark", swatches: ["#110709", "#1d0c10", "#f43f5e", "#fbbf24"], desc: "Intense scarlet rivalry night" },
-  { id: "sapphire-tv", name: "Sapphire TV", cat: "dark", mode: "dark", swatches: ["#041024", "#081c3c", "#38bdf8", "#fb923c"], desc: "Classic Star Sports cobalt & orange" },
-  { id: "monochrome-pro", name: "Swiss Mono Pro", cat: "dark", mode: "dark", swatches: ["#09090b", "#18181b", "#fafafa", "#22c55e"], desc: "Minimal architectural zinc & live green" },
-  { id: "aurora-teal", name: "Aurora Glass", cat: "dark", mode: "dark", swatches: ["#041517", "#092428", "#2dd4bf", "#38bdf8"], desc: "Frosted seafoam teal & glacier sky" },
-  { id: "retro-scoreboard", name: "Floodlight Retro", cat: "dark", mode: "dark", swatches: ["#120e0a", "#221911", "#fbbf24", "#84cc16"], desc: "LED amber matrix scoreboard digits" },
-  { id: "high-contrast-dark", name: "High Contrast AAA", cat: "dark", mode: "dark", swatches: ["#000000", "#ffffff", "#00e5ff", "#ffff00"], desc: "Accessible low-vision dark mode" },
-  { id: "cricbuzz-day", name: "Cricbuzz Crisp Day", cat: "light", mode: "light", swatches: ["#f1f5f4", "#ffffff", "#009270", "#0284c7"], desc: "Fast daylight emerald scannability" },
-  { id: "lords-classic", name: "Lord's Pavilion", cat: "light", mode: "light", swatches: ["#f8f6ef", "#ffffff", "#14532d", "#881337"], desc: "Heritage ivory, forest & maroon" },
-  { id: "sky-daylight", name: "Sky Sports Day", cat: "light", mode: "light", swatches: ["#eef2f8", "#ffffff", "#0284c7", "#ea580c"], desc: "Crisp ice-white broadcast blue" },
-  { id: "solar-sand", name: "Test Match Linen", cat: "light", mode: "light", swatches: ["#f5f0e6", "#fffbf4", "#b45309", "#0369a1"], desc: "Warm low-glare daylight sand" },
-  { id: "high-contrast-light", name: "Sunlight AAA", cat: "light", mode: "light", swatches: ["#ffffff", "#000000", "#0044cc", "#007722"], desc: "Maximum outdoor stadium contrast" },
-  { id: "compact-ticker", name: "Compact Pro Ticker", cat: "layout", mode: "dark", swatches: ["#080d12", "#111b24", "#22c55e", "#38bdf8"], desc: "High-density Flashscore table rows" },
-  { id: "minimal-zen", name: "Zen Editorial", cat: "layout", mode: "dark", swatches: ["#0f1419", "#151c24", "#58a6ff", "#3fb950"], desc: "Airy generous rounded reading mode" },
-  { id: "broadcast-cinema", name: "Broadcast Cinema", cat: "layout", mode: "dark", swatches: ["#03060c", "#090f1d", "#00c2ff", "#ffb800"], desc: "Extra-large TV lower-third scorebug" },
-];
-
-const DEFAULT_THEME = "cricbuzz-day";
-let activeThemeFilter = "all";
 let lastScoreKey = "";
-
-function applyTheme(themeId) {
-  const t = THEMES.find((x) => x.id === themeId) || THEMES.find((x) => x.id === DEFAULT_THEME) || THEMES[0];
-  document.documentElement.setAttribute("data-theme", t.id);
-  document.documentElement.setAttribute("data-theme-mode", t.mode);
-  localStorage.setItem(THEME_KEY, t.id);
-  if ($("theme-grid")) renderThemeGrid();
-}
-
-function renderThemeGrid() {
-  const grid = $("theme-grid");
-  if (!grid) return;
-  const current = localStorage.getItem(THEME_KEY) || DEFAULT_THEME;
-  const list = activeThemeFilter === "all" ? THEMES : THEMES.filter((t) => t.cat === activeThemeFilter);
-  grid.innerHTML = list
-    .map(
-      (t) => `
-      <button type="button" class="theme-card ${t.id === current ? "active" : ""}" data-theme-id="${t.id}">
-        <div class="theme-swatches">${t.swatches.map((c) => `<span style="background:${c}"></span>`).join("")}</div>
-        <div class="theme-name">
-          <span>${escapeHtml(t.name)}</span>
-          <span class="theme-tag">${t.id === current ? "ON" : t.cat}</span>
-        </div>
-        <div class="theme-desc">${escapeHtml(t.desc)}</div>
-      </button>`
-    )
-    .join("");
-  grid.querySelectorAll("[data-theme-id]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      applyTheme(btn.dataset.themeId);
-      toast(`Theme switched: ${THEMES.find((x) => x.id === btn.dataset.themeId)?.name}`, "info", 2200);
-    });
-  });
-}
 
 function updateTicker(sc) {
   const track = $("ticker-track");
@@ -82,7 +22,6 @@ function updateTicker(sc) {
     activeInn?.best_bowler ? `Top Bowler: ${activeInn.best_bowler.name} ${activeInn.best_bowler.wickets}/${activeInn.best_bowler.runs} (${activeInn.best_bowler.overs})` : "First over in progress",
     `Boundaries: ${activeInn?.fours || 0} fours · ${activeInn?.sixes || 0} sixes · ${activeInn?.dots || 0} dot balls`,
     cur.target != null ? `Chase: Need ${cur.runs_needed} off ${cur.balls_remaining} balls (RRR ${cur.required_rate})` : `Powerplay: ${activeInn?.powerplay_runs || 0} runs`,
-    `Try 20 UI/UX presets via Themes (20) in topbar`,
   ];
   const html = items.map((t) => `<span class="ticker-item">${escapeHtml(t)}<span class="ticker-sep">•</span></span>`).join("");
   // Duplicate once for seamless infinite CSS translate3d(-50%) scrolling
@@ -1147,21 +1086,6 @@ function wireEvents() {
     $("auth-password").value = "Admin@Krikbuzz2026";
   });
 
-  // 20-Theme Live UI/UX Studio modal
-  $("themes-open-btn").addEventListener("click", () => {
-    renderThemeGrid();
-    $("themes-modal").hidden = false;
-  });
-  $("themes-close-btn").addEventListener("click", () => { $("themes-modal").hidden = true; });
-  $("themes-modal").addEventListener("click", (e) => { if (e.target === $("themes-modal")) $("themes-modal").hidden = true; });
-  document.querySelectorAll("[data-tfilter]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      activeThemeFilter = btn.dataset.tfilter;
-      document.querySelectorAll("[data-tfilter]").forEach((b) => b.classList.toggle("active", b === btn));
-      renderThemeGrid();
-    });
-  });
-
   // Reviewer Guide modal
   $("reviewer-open-btn").addEventListener("click", async () => {
     $("reviewer-modal").hidden = false;
@@ -1194,15 +1118,6 @@ function wireEvents() {
     if (e.key === "Escape") {
       if (!$("auth-modal").hidden) closeAuthModal();
       if (!$("reviewer-modal").hidden) $("reviewer-modal").hidden = true;
-      if (!$("themes-modal").hidden) $("themes-modal").hidden = true;
-    } else if (
-      (e.key === "t" || e.key === "T") &&
-      !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName) &&
-      $("auth-modal").hidden &&
-      $("reviewer-modal").hidden
-    ) {
-      renderThemeGrid();
-      $("themes-modal").hidden = !$("themes-modal").hidden;
     }
   });
 
@@ -1480,7 +1395,6 @@ function initMotionEffects() {
 }
 
 async function boot() {
-  applyTheme(localStorage.getItem(THEME_KEY) || DEFAULT_THEME);
   renderAuthUI();
   wireEvents();
   initMotionEffects();

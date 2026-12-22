@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="cricbuzz-day" data-theme-mode="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -11,9 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=9" />
-  <link rel="stylesheet" href="/static/themes.css?v=9" />
-  <link rel="stylesheet" href="/static/animations.css?v=9" />
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
+  <link rel="stylesheet" href="/static/animations.css?v=10" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to live scoreboard</a>
@@ -43,10 +42,6 @@
       <button id="reconnect-demo-btn" class="btn-sm btn-ghost icon-compact" type="button" aria-label="Test reconnect replay" title="Drop WS for 3.5s and replay via since=seq">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         <span class="hide-narrow">Replay</span>
-      </button>
-      <button id="themes-open-btn" class="btn-sm btn-ghost icon-compact" type="button" aria-label="Open 20 themes" title="Theme Studio (20 presets · shortcut: T)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-        <span class="hide-narrow">Themes</span>
       </button>
       <button id="reviewer-open-btn" class="btn-sm btn-ghost" type="button" title="Live telemetry, contract endpoints & Swagger docs">
         Guide
@@ -374,27 +369,7 @@
     </div>
   </div>
 
-  <!-- 20-Theme Studio Modal -->
-  <div id="themes-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="themes-modal-title" hidden>
-    <div class="modal modal-themes">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
-        <div>
-          <h2 id="themes-modal-title" style="margin:0;">UI/UX Theme Studio — 20 Live Presets</h2>
-          <div style="font-size:0.74rem;color:var(--text-muted);">Click any preset to preview instantly. Shortcut: <strong>T</strong></div>
-        </div>
-        <button id="themes-close-btn" type="button" class="btn-sm btn-ghost">Close</button>
-      </div>
-      <div class="theme-filters" role="group" aria-label="Filter themes">
-        <button type="button" class="btn-sm active" data-tfilter="all">All (20)</button>
-        <button type="button" class="btn-sm" data-tfilter="light">Daylight / Light (5)</button>
-        <button type="button" class="btn-sm" data-tfilter="dark">Dark Broadcast (12)</button>
-        <button type="button" class="btn-sm" data-tfilter="layout">Layout Vibes (3)</button>
-      </div>
-      <div id="theme-grid" class="theme-grid"></div>
-    </div>
-  </div>
-
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="/static/app.js?v=9"></script>
+  <script type="module" src="/static/app.js?v=10"></script>
 </body>
 </html>

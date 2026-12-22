@@ -10,8 +10,7 @@
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
-html[data-theme-mode="light"] .topbar,
-html[data-theme="cricbuzz-day"] .topbar {
+.topbar {
   background-size: 200% 200%;
   animation: headerDrift 14s ease infinite;
 }
@@ -74,7 +73,7 @@ html[data-theme="cricbuzz-day"] .topbar {
 }
 
 /* 5. Spring overshoot on interactive buttons & cards */
-button, .match-card-mini, .crease-tile, .theme-card, .bucket-btn {
+button, .match-card-mini, .crease-tile, .bucket-btn {
   transition:
     transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275),
     background 0.18s ease,

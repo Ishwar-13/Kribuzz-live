@@ -4,8 +4,8 @@
   "description": "Real-time cricket match centre with ball-by-ball WebSocket feed, reconnect replay, predictions, moderated fan chat, and grounded AI.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#070B14",
-  "theme_color": "#070B14",
+  "background_color": "#F1F5F3",
+  "theme_color": "#047857",
   "icons": [
     {
       "src": "/icon.svg",
