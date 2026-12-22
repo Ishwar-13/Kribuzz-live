@@ -1,177 +1,119 @@
 /* =========================================================================
-   Krikbuzz Live v9 — Dribbble-Inspired 60fps Motion Pack
-   Spring physics · Cursor spotlight · Magnetic CTAs · Shimmer gloss
-   Staggered choreography · Ball arrival physics · Full reduced-motion safe
+   Krikbuzz Live v11 — Purposeful Motion (Design Specification Section 8)
+   Subtle, restrained, informative · Full prefers-reduced-motion compliance
    ========================================================================= */
 
-/* 1. Ambient breathing gradient on broadcast header */
-@keyframes headerDrift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+/* Page entrance: short fade + slight upward movement (300ms) */
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-.topbar {
-  background-size: 200% 200%;
-  animation: headerDrift 14s ease infinite;
+.hero-card { animation: pageFadeIn 300ms ease-out both; }
+#main-stage { animation: pageFadeIn 320ms 40ms ease-out both; }
+#rail-stage { animation: pageFadeIn 320ms 80ms ease-out both; }
+
+/* Score update: animate ONLY the changed score value (~400ms pale mint flash) */
+@keyframes scoreMintHighlight {
+  0% { background-color: #ddf1e5; transform: translate3d(0, 2px, 0); }
+  100% { background-color: transparent; transform: translate3d(0, 0, 0); }
+}
+.score-value.score-updated {
+  animation: scoreMintHighlight 420ms ease-out;
 }
 
-/* 2. Staggered entrance choreography (spring overshoot) */
-@keyframes stageEnter {
-  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+/* Boundary notice (700ms) & wicket notice (600ms) */
+@keyframes noticeIn {
+  from { opacity: 0; transform: translate3d(0, -4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-.match-strip { animation: stageEnter 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.15) both; }
-.hero-card { animation: stageEnter 0.65s 0.06s cubic-bezier(0.175, 0.885, 0.32, 1.15) both; }
-#main-stage { animation: stageEnter 0.68s 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.15) both; }
-#rail-stage { animation: stageEnter 0.68s 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.15) both; }
+.moment-banner.four, .moment-banner.six { animation: noticeIn 280ms ease-out; }
+.moment-banner.wicket { animation: noticeIn 240ms ease-out; }
 
-/* 3. Cursor-tracking spotlight glow on Hero Scorebug */
-.hero-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  background: radial-gradient(
-    420px circle at var(--mx, 50%) var(--my, 30%),
-    rgba(16, 185, 129, 0.14),
-    rgba(56, 189, 248, 0.06) 40%,
-    transparent 70%
-  );
+/* Wicket subtle red border accent (600ms) */
+@keyframes wicketBorderPulse {
+  0% { border-color: #c84646; }
+  100% { border-color: #e9ece8; }
 }
-.hero-card:hover::after {
-  opacity: 1;
+.hero-card.flash-wicket { animation: wicketBorderPulse 600ms ease-out; }
+
+/* Restrained card hover elevation (200ms) */
+.match-card-mini {
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+.match-card-mini:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(32, 58, 48, 0.08);
 }
 
-/* 4. Shimmer gloss sweep on top hero bar & primary CTAs */
-@keyframes shimmerSweep {
-  0% { transform: translateX(-120%) skewX(-18deg); }
-  100% { transform: translateX(220%) skewX(-18deg); }
+/* Button feedback (150–200ms) */
+button, .btn {
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
-.btn-primary {
-  position: relative;
-  overflow: hidden;
-}
-.btn-primary::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 45%;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
-  transform: translateX(-120%) skewX(-18deg);
-  animation: shimmerSweep 4.2s ease-in-out infinite;
+button:active:not(:disabled), .btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
-/* Shimmer highlight across hero top stripe */
-.hero-card::before {
-  background-size: 220% 100%;
-  animation: headerDrift 6s linear infinite;
+/* Navigation active underline transition (200ms) */
+.stage-tab {
+  transition: color 200ms ease, border-color 200ms ease;
 }
 
-/* 5. Spring overshoot on interactive buttons & cards */
-button, .match-card-mini, .crease-tile, .bucket-btn {
-  transition:
-    transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275),
-    background 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.22s ease;
-}
-
-/* Magnetic pull transform (updated cleanly via JS --mag-x / --mag-y) */
-.magnetic {
-  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
-}
-
-/* Tactile 3D hover tilt on Team Crest */
-.team-crest {
-  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.25s ease;
-}
-.team-crest:hover {
-  transform: perspective(360px) rotateY(-12deg) rotateX(6deg) scale(1.08);
-}
-
-/* 6. Incoming ball feed spring arrival */
-@keyframes ballArrive {
-  0% { opacity: 0; transform: translate3d(-14px, -10px, 0) scale(0.95); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-.feed-item.new-ball {
-  animation: ballArrive 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.22) both;
-}
-
-/* Recent pill pop spring */
-@keyframes pillPop {
-  0% { transform: scale(0.5); opacity: 0; }
-  65% { transform: scale(1.14); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
-}
-#recent-balls .ball-pill:last-child {
-  animation: pillPop 0.42s cubic-bezier(0.175, 0.885, 0.32, 1.28) both;
-}
-
-/* 7. Smooth tab pane reveal */
-@keyframes paneReveal {
-  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+/* Tab pane subtle reveal (250ms) */
+@keyframes paneFade {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .stage-pane:not([hidden]) {
-  animation: paneReveal 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: paneFade 250ms ease-out both;
 }
 
-/* 8. Modal zoom-spring entrance */
-@keyframes modalSpring {
-  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.94); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+/* Chart bar & line entrances (550–650ms) */
+@keyframes barGrow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.chart-bar-anim {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: barGrow 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes lineDraw {
+  from { stroke-dashoffset: 600; }
+  to { stroke-dashoffset: 0; }
+}
+.chart-line-anim {
+  stroke-dasharray: 600;
+  animation: lineDraw 650ms ease-out both;
+}
+
+/* Smooth live dot pulse (non-distracting) */
+@keyframes subtleLivePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.conn-pill.live .dot {
+  animation: subtleLivePulse 2.2s ease-in-out infinite;
+}
+
+/* Smooth modal entrance */
+@keyframes modalFade {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .modal-backdrop:not([hidden]) .modal {
-  animation: modalSpring 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.2) both;
+  animation: modalFade 220ms ease-out both;
 }
 
-/* 9. Toast spring slide */
-@keyframes toastSpring {
-  0% { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.94); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-.toast {
-  animation: toastSpring 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.22) both;
+/* Win probability bar smooth transition */
+.winprob-blr, .winprob-mum, .outcome-seg {
+  transition: width 500ms ease-out;
 }
 
-/* 10. Animated pulse glow on active over-prediction bucket */
-.bucket-btn.selected {
-  transform: translateY(-2px) scale(1.02);
-}
-
-/* 11. Subtle hover lift on feed & chat items */
-.feed-item:hover, .chat-msg:hover, .ask-a:hover {
-  transform: translate3d(2px, -1px, 0);
-}
-
-/* 12. Voice Mic active wave ring */
-.mic-btn.listening {
-  position: relative;
-}
-.mic-btn.listening::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  border: 2px solid var(--crimson);
-  will-change: transform, opacity;
-  animation: gpuPulseRing 1s ease-out infinite;
-}
-
-/* Strictly honor reduced-motion accessibility preference */
+/* Respect reduced motion strictly */
 @media (prefers-reduced-motion: reduce) {
-  .topbar, .hero-card::before, .hero-card::after, .btn-primary::after,
-  .match-strip, .hero-card, #main-stage, #rail-stage,
-  .feed-item.new-ball, #recent-balls .ball-pill:last-child,
-  .stage-pane:not([hidden]), .modal-backdrop:not([hidden]) .modal,
-  .toast, .mic-btn.listening::after {
-    animation: none !important;
-    transition: none !important;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

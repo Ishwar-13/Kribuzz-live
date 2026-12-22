@@ -1,7 +1,7 @@
 /* =========================================================================
-   Krikbuzz Live — Broadcast Stadium Edition Client
-   Realtime WS Replay · Win Probability · Worm + Manhattan Charts · Audio SFX
-   Reactions · Optimistic Chat Rollback · Offline PWA · Web Push · Voice AI
+   Krikbuzz Live v11 — Emerald & Ivory Match Centre Client
+   Follows Cricket Central UI/UX Design Specification v1.0
+   Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
 const MATCH_ID = "demo";
@@ -9,52 +9,40 @@ const SNAPSHOT_KEY = "krikbuzz_scorecard_snapshot_v1";
 const TOKEN_KEY = "krikbuzz_token";
 const USER_KEY = "krikbuzz_user";
 
-let lastScoreKey = "";
-
-function updateTicker(sc) {
-  const track = $("ticker-track");
-  if (!track || !sc) return;
-  const cur = sc.current_score;
-  const activeInn = sc.current_innings === 2 && sc.innings_2 ? sc.innings_2 : sc.innings_1;
-  const items = [
-    `${sc.title}: ${cur.team} ${cur.runs}/${cur.wickets} (${cur.overs} ov) · CRR ${Number(cur.run_rate).toFixed(2)}`,
-    activeInn?.top_scorer ? `Top Batter: ${activeInn.top_scorer.name} ${activeInn.top_scorer.runs}(${activeInn.top_scorer.balls})` : "Opening spell underway",
-    activeInn?.best_bowler ? `Top Bowler: ${activeInn.best_bowler.name} ${activeInn.best_bowler.wickets}/${activeInn.best_bowler.runs} (${activeInn.best_bowler.overs})` : "First over in progress",
-    `Boundaries: ${activeInn?.fours || 0} fours · ${activeInn?.sixes || 0} sixes · ${activeInn?.dots || 0} dot balls`,
-    cur.target != null ? `Chase: Need ${cur.runs_needed} off ${cur.balls_remaining} balls (RRR ${cur.required_rate})` : `Powerplay: ${activeInn?.powerplay_runs || 0} runs`,
-  ];
-  const html = items.map((t) => `<span class="ticker-item">${escapeHtml(t)}<span class="ticker-sep">•</span></span>`).join("");
-  // Duplicate once for seamless infinite CSS translate3d(-50%) scrolling
-  track.innerHTML = html + html;
-}
-
-function renderOutcomeBar(inn) {
-  const total = Math.max(1, inn.legal_balls || 1);
-  const wkts = inn.wickets || 0;
-  const fours = inn.fours || 0;
-  const sixes = inn.sixes || 0;
-  const dots = inn.dots || 0;
-  const others = Math.max(0, total - wkts - fours - sixes - dots);
-  const pct = (n) => ((n / total) * 100).toFixed(1);
-  return `
-    <div class="outcome-bar-wrap" aria-label="Ball outcome distribution">
-      <div class="manhattan-title" style="margin-bottom:4px;"><span>Ball Outcome Mix</span><span>${total} legal balls</span></div>
-      <div class="outcome-bar">
-        <div class="outcome-seg dots" style="width:${pct(dots)}%" title="Dots: ${dots}"></div>
-        <div class="outcome-seg run" style="width:${pct(others)}%" title="1s/2s/3s: ${others}"></div>
-        <div class="outcome-seg fours" style="width:${pct(fours)}%" title="Fours: ${fours}"></div>
-        <div class="outcome-seg sixes" style="width:${pct(sixes)}%" title="Sixes: ${sixes}"></div>
-        <div class="outcome-seg wkts" style="width:${pct(wkts)}%" title="Wickets: ${wkts}"></div>
-      </div>
-      <div class="outcome-legend tabular">
-        <span><b style="color:#94a3b8">●</b> ${dots} Dots</span>
-        <span><b style="color:#22c55e">●</b> ${others} 1–3s</span>
-        <span><b style="color:#fbbf24">●</b> ${fours} 4s</span>
-        <span><b style="color:#a78bfa">●</b> ${sixes} 6s</span>
-        <span><b style="color:#f43f5e">●</b> ${wkts} Wkts</span>
-      </div>
-    </div>`;
-}
+const SQUADS = {
+  BLR: {
+    name: "Bengaluru Blasters",
+    players: [
+      ["Aarav Kulkarni", "Opening Batter"],
+      ["Rohan Deshmukh", "Opening Batter"],
+      ["Vihaan Nair", "Top-Order Batter"],
+      ["Kabir Shetty", "Wicket-Keeper"],
+      ["Siddharth Rao", "Middle-Order"],
+      ["Devansh Patil", "All-Rounder"],
+      ["Arjun Menon", "All-Rounder"],
+      ["Nikhil Joshi", "Spin Bowler"],
+      ["Pranav Gowda", "Fast Bowler"],
+      ["Karan Bhat", "Fast Bowler"],
+      ["Varun Iyer", "Fast Bowler"],
+    ],
+  },
+  MUM: {
+    name: "Mumbai Titans",
+    players: [
+      ["Ishan Verma", "Opening Batter"],
+      ["Vivaan Sharma", "Opening Batter"],
+      ["Aditya Sawant", "Top-Order Batter"],
+      ["Raghav Kapoor", "Wicket-Keeper"],
+      ["Tanmay Kulkarni", "Middle-Order"],
+      ["Yashwant More", "All-Rounder"],
+      ["Harshvardhan Rane", "All-Rounder"],
+      ["Shreyas Pawar", "Spin Bowler"],
+      ["Anirudh Mehta", "Fast Bowler"],
+      ["Tejas Naik", "Fast Bowler"],
+      ["Sahil Khan", "Fast Bowler"],
+    ],
+  },
+};
 
 const state = {
   token: localStorage.getItem(TOKEN_KEY) || "",
@@ -76,9 +64,7 @@ const state = {
   authMode: "login",
   simRunning: true,
   alertsEnabled: false,
-  soundEnabled: false,
-  activeTab: "feed",
-  audioCtx: null,
+  lastScoreKey: "",
   momentTimer: null,
 };
 
@@ -140,112 +126,24 @@ async function apiFetch(path, options = {}) {
   return data;
 }
 
-/* ---------------- Synthesized Stadium SFX (Web Audio API) ---------------- */
-function ensureAudioCtx() {
-  if (!state.audioCtx && (window.AudioContext || window.webkitAudioContext)) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    state.audioCtx = new Ctx();
-  }
-  if (state.audioCtx && state.audioCtx.state === "suspended") {
-    state.audioCtx.resume().catch(() => {});
-  }
-  return state.audioCtx;
-}
-
-function playTone(freq, duration, type = "sine", gainVal = 0.08, delay = 0) {
-  const ctx = ensureAudioCtx();
-  if (!ctx) return;
-  const now = ctx.currentTime + delay;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(gainVal, now + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + duration + 0.02);
-}
-
-function playSfx(kind) {
-  if (!state.soundEnabled) return;
-  if (kind === "six") {
-    playTone(523.25, 0.25, "triangle", 0.09, 0);
-    playTone(659.25, 0.28, "triangle", 0.09, 0.08);
-    playTone(783.99, 0.38, "triangle", 0.1, 0.16);
-  } else if (kind === "four") {
-    playTone(440, 0.16, "triangle", 0.08, 0);
-    playTone(587.33, 0.22, "triangle", 0.08, 0.07);
-  } else if (kind === "wicket") {
-    playTone(220, 0.26, "sawtooth", 0.07, 0);
-    playTone(146.83, 0.42, "sawtooth", 0.07, 0.12);
-  }
-}
-
 function speakText(text) {
   if (!("speechSynthesis" in window) || !text) return;
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "en-IN";
-    u.rate = 1.04;
+    u.rate = 1.02;
     window.speechSynthesis.speak(u);
   } catch { /* ignore */ }
 }
 
-/* ---------------- Visual Helpers ---------------- */
-function showMomentBanner(kind, text) {
+function showMomentBanner(kind, text, duration = 700) {
   const banner = $("moment-banner");
   banner.className = `moment-banner ${kind}`;
   banner.textContent = text;
   banner.hidden = false;
   clearTimeout(state.momentTimer);
-  state.momentTimer = setTimeout(() => { banner.hidden = true; }, 1900);
-}
-
-function spawnFloatingEmoji(emoji) {
-  const layer = $("float-reactions");
-  const el = document.createElement("span");
-  el.className = "float-emoji";
-  el.textContent = emoji;
-  el.style.left = `${Math.floor(Math.random() * 58)}px`;
-  layer.appendChild(el);
-  setTimeout(() => el.remove(), 1700);
-}
-
-function spawnConfetti(kind) {
-  const layer = $("confetti-layer");
-  if (!layer) return;
-  const palettes = {
-    six: ["#7c3aed", "#0284c7", "#38bdf8", "#a78bfa", "#fde047"],
-    four: ["#f59e0b", "#fbbf24", "#fde047", "#10b981"],
-    wicket: ["#e11d48", "#f43f5e", "#fda4af", "#0f172a"],
-  };
-  const colors = palettes[kind] || palettes.four;
-  const count = kind === "six" ? 24 : 14;
-  for (let i = 0; i < count; i++) {
-    const p = document.createElement("span");
-    p.className = "confetti-piece";
-    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-    const dist = 80 + Math.random() * 190;
-    p.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
-    p.style.setProperty("--dy", `${Math.sin(angle) * dist * 0.55 - 35}px`);
-    p.style.setProperty("--rot", `${Math.floor(Math.random() * 540 - 270)}deg`);
-    p.style.background = colors[i % colors.length];
-    layer.appendChild(p);
-    setTimeout(() => p.remove(), 1250);
-  }
-}
-
-function updateGauge(rr) {
-  const arc = $("rr-gauge-arc");
-  if (!arc) return;
-  const circ = 138.2;
-  const pct = Math.max(0, Math.min(1, Number(rr || 0) / 18));
-  arc.style.strokeDashoffset = (circ * (1 - pct)).toFixed(1);
-  arc.style.stroke = rr >= 11 ? "#7c3aed" : rr >= 8 ? "#059669" : "#f59e0b";
+  state.momentTimer = setTimeout(() => { banner.hidden = true; }, duration + 900);
 }
 
 function ballBadgeInfo(b) {
@@ -260,7 +158,6 @@ function ballBadgeInfo(b) {
   return { token: String(r), cls: r === 0 ? "b-0" : "" };
 }
 
-/* Compute win probability strictly from live match state */
 function computeWinProbability(sc) {
   if (!sc) return { blr: 50, mum: 50 };
   if (sc.result) {
@@ -269,25 +166,19 @@ function computeWinProbability(sc) {
     return { blr: 50, mum: 50 };
   }
   const cur = sc.current_score;
-  const maxOvers = sc.max_overs || 6;
   if (sc.current_innings === 1) {
     const oversDone = Math.max(0.16, parseFloat(cur.overs) || 0.16);
-    const parRate = 9.0;
-    const rateDelta = (cur.run_rate - parRate) * Math.min(1, oversDone / 2);
+    const rateDelta = (cur.run_rate - 9.0) * Math.min(1, oversDone / 2);
     const wktPenalty = cur.wickets * 5.2;
-    let blr = Math.round(50 + rateDelta * 4.2 - wktPenalty);
-    blr = Math.max(18, Math.min(84, blr));
+    const blr = Math.max(18, Math.min(84, Math.round(50 + rateDelta * 4.2 - wktPenalty)));
     return { blr, mum: 100 - blr };
   }
-  // Chasing (MUM batting in innings 2)
   if (cur.target != null) {
-    const runsNeeded = cur.runs_needed ?? 0;
-    const ballsLeft = cur.balls_remaining ?? 0;
     const rrr = cur.required_rate ?? 0;
     const wktsInHand = 10 - cur.wickets;
     let mum = 50 + (cur.run_rate - rrr) * 5.5 + (wktsInHand - 5) * 3.8;
-    if (runsNeeded <= 0) mum = 99;
-    else if (ballsLeft <= 0) mum = 1;
+    if ((cur.runs_needed ?? 1) <= 0) mum = 99;
+    else if ((cur.balls_remaining ?? 1) <= 0) mum = 1;
     mum = Math.max(4, Math.min(96, Math.round(mum)));
     return { blr: 100 - mum, mum };
   }
@@ -303,13 +194,27 @@ function renderAuthUI() {
   if (signedIn) {
     chip.hidden = false;
     chip.innerHTML = `${escapeHtml(state.user.name)} · <strong>${escapeHtml(state.user.role)}</strong>`;
-    $("chat-input").placeholder = "Cheer in the Fan Stand…";
+    $("chat-input").placeholder = "Write a message to fans…";
   } else {
     chip.hidden = true;
-    $("chat-input").placeholder = "Sign in to cheer with fans…";
+    $("chat-input").placeholder = "Sign in to join fan chat…";
   }
   $("admin-bar").hidden = !(signedIn && state.user.role === "admin");
   updatePredSubmitState();
+}
+
+function renderPlayingXI() {
+  $("xi-body").innerHTML = Object.entries(SQUADS)
+    .map(
+      ([code, squad]) => `
+      <div>
+        <div class="section-label">${escapeHtml(squad.name)} (${escapeHtml(code)})</div>
+        <ul class="xi-list">
+          ${squad.players.map(([name, role]) => `<li><strong>${escapeHtml(name)}</strong><span class="xi-role">${escapeHtml(role)}</span></li>`).join("")}
+        </ul>
+      </div>`
+    )
+    .join("");
 }
 
 function renderMatchStrip() {
@@ -321,14 +226,14 @@ function renderMatchStrip() {
       const sc = m.current_score;
       const sub = isLive && sc
         ? `${sc.team} ${sc.runs}/${sc.wickets} (${sc.overs} ov) · ${m.viewers || 0} watching`
-        : `${m.team_a} vs ${m.team_b} · ${m.max_overs} ov scheduled`;
+        : `${m.max_overs} overs · Scheduled`;
       return `
         <div class="match-card-mini ${isLive ? "active" : ""}">
           <div>
             <div class="teams">${escapeHtml(m.team_a)} vs ${escapeHtml(m.team_b)}</div>
             <div class="sub tabular">${escapeHtml(sub)}</div>
           </div>
-          <span class="badge-mini ${isLive ? "live" : "upcoming"}">${isLive ? "LIVE" : "SOON"}</span>
+          <span class="status-badge ${isLive ? "live" : "upcoming"}">${isLive ? "Live" : "Upcoming"}</span>
         </div>`;
     })
     .join("");
@@ -339,54 +244,59 @@ function renderScoreboard(sc) {
   $("match-title").textContent = sc.title || "Bengaluru Blasters vs Mumbai Titans";
   const cur = sc.current_score;
   const isMum = cur.team === "MUM";
+
   const crest = $("team-crest");
   crest.textContent = cur.team;
-  crest.className = `team-crest ${isMum ? "mum" : "blr"}`;
-  const teamCode = $("score-team");
-  teamCode.textContent = cur.team;
-  teamCode.className = `team-code ${isMum ? "mum" : ""}`;
+  crest.className = `team-crest ${isMum ? "mum" : ""}`;
+  $("score-team-name").textContent = cur.team_name || cur.team;
 
-  const scoreValEl = $("score-value");
-  const nextScoreKey = `${cur.runs}/${cur.wickets}`;
-  scoreValEl.textContent = nextScoreKey;
-  if (lastScoreKey && lastScoreKey !== nextScoreKey) {
-    scoreValEl.classList.remove("reel-flip");
-    void scoreValEl.offsetWidth;
-    scoreValEl.classList.add("reel-flip");
+  // Spec: animate ONLY the changed score value (~400ms highlight)
+  const scoreEl = $("score-value");
+  const nextKey = `${cur.runs}/${cur.wickets}`;
+  scoreEl.textContent = nextKey;
+  if (state.lastScoreKey && state.lastScoreKey !== nextKey) {
+    scoreEl.classList.remove("score-updated");
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add("score-updated");
   }
-  lastScoreKey = nextScoreKey;
-  updateTicker(sc);
+  state.lastScoreKey = nextKey;
+
   $("score-overs").textContent = `(${cur.overs} ov)`;
   $("score-rr").textContent = Number(cur.run_rate).toFixed(2);
-  updateGauge(cur.run_rate);
   $("score-inn").textContent = sc.current_innings;
-  $("score-max-ov").textContent = sc.max_overs;
   $("seq-badge").textContent = `seq #${state.lastSeq}`;
 
-  // Win probability bar
+  const statusBadge = $("match-status-badge");
+  if (sc.result) {
+    statusBadge.textContent = "Completed";
+    statusBadge.className = "status-badge upcoming";
+  } else {
+    statusBadge.textContent = "Live";
+    statusBadge.className = "status-badge live";
+  }
+
+  const rrrBox = $("rrr-box");
+  const chaseBar = $("chase-bar");
+  if (sc.result) {
+    rrrBox.hidden = true;
+    chaseBar.hidden = false;
+    chaseBar.textContent = sc.result;
+  } else if (cur.target != null) {
+    rrrBox.hidden = false;
+    $("score-rrr").textContent = cur.required_rate != null ? Number(cur.required_rate).toFixed(2) : "—";
+    chaseBar.hidden = false;
+    chaseBar.textContent = `Target ${cur.target} · Need ${cur.runs_needed} runs from ${cur.balls_remaining} balls`;
+  } else {
+    rrrBox.hidden = true;
+    chaseBar.hidden = true;
+  }
+
   const wp = computeWinProbability(sc);
   $("wp-blr-pct").textContent = `${wp.blr}%`;
   $("wp-mum-pct").textContent = `${wp.mum}%`;
   $("wp-blr-bar").style.width = `${wp.blr}%`;
   $("wp-mum-bar").style.width = `${wp.mum}%`;
 
-  const rrrChip = $("rrr-chip");
-  const chaseBar = $("chase-bar");
-  if (sc.result) {
-    rrrChip.hidden = true;
-    chaseBar.hidden = false;
-    chaseBar.textContent = sc.result;
-  } else if (cur.target != null) {
-    rrrChip.hidden = false;
-    $("score-rrr").textContent = cur.required_rate != null ? Number(cur.required_rate).toFixed(2) : "—";
-    chaseBar.hidden = false;
-    chaseBar.textContent = `Target ${cur.target} · Need ${cur.runs_needed} runs off ${cur.balls_remaining} balls`;
-  } else {
-    rrrChip.hidden = true;
-    chaseBar.hidden = true;
-  }
-
-  // Live crease duo & current bowler
   const activeInn = sc.current_innings === 2 && sc.innings_2 ? sc.innings_2 : sc.innings_1;
   const creaseBar = $("crease-bar");
   const tiles = [];
@@ -395,7 +305,7 @@ function renderScoreboard(sc) {
     tiles.push(`
       <div class="crease-tile striker">
         <div><span class="crease-role">Striker *</span><span class="crease-name">${escapeHtml(s.name)}</span></div>
-        <span class="crease-stat">${s.runs} (${s.balls}) · SR ${Number(s.strike_rate).toFixed(0)}</span>
+        <span class="crease-stat tabular">${s.runs} (${s.balls}) · SR ${Number(s.strike_rate).toFixed(0)}</span>
       </div>`);
   }
   if (activeInn?.non_striker) {
@@ -403,25 +313,24 @@ function renderScoreboard(sc) {
     tiles.push(`
       <div class="crease-tile">
         <div><span class="crease-role">Non-Striker</span><span class="crease-name">${escapeHtml(ns.name)}</span></div>
-        <span class="crease-stat">${ns.runs} (${ns.balls})</span>
+        <span class="crease-stat tabular">${ns.runs} (${ns.balls})</span>
       </div>`);
   }
   if (activeInn?.current_bowler) {
     const bw = activeInn.current_bowler;
     tiles.push(`
-      <div class="crease-tile bowler">
+      <div class="crease-tile">
         <div><span class="crease-role">Bowler</span><span class="crease-name">${escapeHtml(bw.name)}</span></div>
-        <span class="crease-stat">${bw.wickets}-${bw.runs} (${escapeHtml(bw.overs)})</span>
+        <span class="crease-stat tabular">${bw.wickets}/${bw.runs} (${escapeHtml(bw.overs)})</span>
       </div>`);
   }
   creaseBar.hidden = !tiles.length;
   if (tiles.length) creaseBar.innerHTML = tiles.join("");
 
-  // Recent ball pills
   const recent = activeInn?.recent_balls || [];
   const strip = $("recent-balls");
   if (!recent.length) {
-    strip.innerHTML = '<span class="empty-state" style="padding:0;">Waiting for first delivery…</span>';
+    strip.innerHTML = '<span class="empty-state" style="padding:0;">Waiting for the first delivery…</span>';
   } else {
     strip.innerHTML = recent
       .map((r) => {
@@ -436,120 +345,27 @@ function renderScoreboard(sc) {
       .join("");
   }
 
-  // Over-by-over quick momentum strip inside Feed
-  const ovStrip = $("over-pills-strip");
-  const ovList = activeInn?.overs_breakdown || [];
-  ovStrip.innerHTML = ovList
-    .map((o) => {
-      const cls = o.bucket === "11+" ? "hot" : o.bucket === "0-5" ? "tight" : "";
-      return `<span class="over-chip tabular ${cls}">Ov ${o.over}: ${o.runs}r</span>`;
-    })
+  $("over-pills-strip").innerHTML = (activeInn?.overs_breakdown || [])
+    .map((o) => `<span class="over-chip tabular ${o.bucket === "11+" ? "hot" : ""}">Over ${o.over}: ${o.runs} runs</span>`)
     .join("");
 
   const hasInn2 = Boolean(sc.innings_2);
   $("sc-inn2-btn").disabled = !hasInn2;
   if (state.selectedInnings === 2 && !hasInn2) state.selectedInnings = 1;
+
   renderScorecardTable();
+  renderGraphs(sc);
   updatePredictionTarget(activeInn, sc.current_innings);
-}
-
-function renderManhattanSvg(overs, maxOvers) {
-  if (!overs.length) return "";
-  const w = 360, h = 114, padL = 26, padB = 22, padT = 16;
-  const plotW = w - padL - 10, plotH = h - padB - padT;
-  const slots = Math.max(maxOvers, overs.length);
-  const maxRuns = Math.max(12, ...overs.map((o) => o.runs));
-  const barW = Math.min(34, (plotW / slots) * 0.62);
-  const stepX = plotW / slots;
-
-  const bars = overs
-    .map((o, i) => {
-      const x = padL + i * stepX + (stepX - barW) / 2;
-      const bh = Math.max(4, (o.runs / maxRuns) * plotH);
-      const y = padT + (plotH - bh);
-      const fill = o.bucket === "11+" ? "#38bdf8" : o.bucket === "6-10" ? "#22c55e" : "#64748b";
-      const hasWkt = (o.events || []).includes("W");
-      const wktDot = hasWkt ? `<circle cx="${(x + barW / 2).toFixed(1)}" cy="${Math.max(7, y - 7).toFixed(1)}" r="3.5" fill="#f43f5e" />` : "";
-      return `
-        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}" opacity="0.92">
-          <title>Over ${o.over}: ${o.runs} runs (${o.bucket})</title>
-        </rect>
-        <text x="${(x + barW / 2).toFixed(1)}" y="${(h - 7).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="9">Ov ${o.over}</text>
-        <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 2).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700">${hasWkt ? "" : o.runs}</text>
-        ${wktDot}`;
-    })
-    .join("");
-
-  return `
-    <div class="manhattan-wrap">
-      <div class="manhattan-title">
-        <span>Over-by-Over Runs</span>
-        <span><span style="color:#64748b">■</span> 0–5 &nbsp;<span style="color:#22c55e">■</span> 6–10 &nbsp;<span style="color:#38bdf8">■</span> 11+ &nbsp;<span style="color:#f43f5e">●</span> Wkt</span>
-      </div>
-      <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Over by over runs bar chart">
-        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 8}" y2="${padT + plotH}" stroke="rgba(148,197,214,0.28)" stroke-width="1" />
-        <text x="${padL - 5}" y="${padT + 6}" text-anchor="end" fill="#64748b" font-size="8">${maxRuns}</text>
-        <text x="${padL - 5}" y="${padT + plotH}" text-anchor="end" fill="#64748b" font-size="8">0</text>
-        ${bars}
-      </svg>
-    </div>`;
-}
-
-function renderWormSvg(sc) {
-  const inn1 = sc.innings_1;
-  const inn2 = sc.innings_2;
-  if (!inn1 || !(inn1.overs_breakdown || []).length) return "";
-  const w = 360, h = 112, padL = 26, padB = 22, padT = 14;
-  const plotW = w - padL - 12, plotH = h - padB - padT;
-  const maxOv = sc.max_overs || 6;
-
-  function cumPoints(inn) {
-    let sum = 0;
-    const pts = [{ x: 0, y: 0 }];
-    for (const o of inn.overs_breakdown || []) {
-      sum += o.runs;
-      pts.push({ x: o.over, y: sum });
-    }
-    return pts;
-  }
-  const p1 = cumPoints(inn1);
-  const p2 = inn2 ? cumPoints(inn2) : [];
-  const maxY = Math.max(20, ...p1.map((p) => p.y), ...p2.map((p) => p.y));
-  const sx = (ov) => padL + (ov / maxOv) * plotW;
-  const sy = (runs) => padT + plotH - (runs / maxY) * plotH;
-  const pathOf = (pts) => pts.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
-
-  const labels = Array.from({ length: maxOv + 1 }, (_, i) =>
-    `<text x="${sx(i).toFixed(1)}" y="${h - 7}" text-anchor="middle" fill="#64748b" font-size="8">${i}</text>`
-  ).join("");
-
-  return `
-    <div class="manhattan-wrap">
-      <div class="manhattan-title">
-        <span>Cumulative Score Worm</span>
-        <span><span style="color:#38bdf8">━</span> BLR &nbsp;${p2.length > 1 ? '<span style="color:#fbbf24">━</span> MUM' : ""}</span>
-      </div>
-      <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Cumulative score worm chart">
-        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 10}" y2="${padT + plotH}" stroke="rgba(148,197,214,0.28)" stroke-width="1" />
-        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="rgba(148,197,214,0.2)" stroke-width="1" />
-        <text x="${padL - 5}" y="${padT + 5}" text-anchor="end" fill="#64748b" font-size="8">${maxY}</text>
-        <path d="${pathOf(p1)}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-        ${p2.length > 1 ? `<path d="${pathOf(p2)}" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ""}
-        ${p1.slice(1).map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.8" fill="#38bdf8" />`).join("")}
-        ${p2.slice(1).map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.8" fill="#fbbf24" />`).join("")}
-        ${labels}
-      </svg>
-    </div>`;
 }
 
 function renderScorecardTable() {
   const sc = state.scorecard;
   if (!sc) return;
-  $("sc-inn1-btn").className = state.selectedInnings === 1 ? "btn-sm btn-accent" : "btn-sm";
-  $("sc-inn2-btn").className = state.selectedInnings === 2 ? "btn-sm btn-accent" : "btn-sm";
+  $("sc-inn1-btn").className = state.selectedInnings === 1 ? "btn-sm btn-soft" : "btn-sm";
+  $("sc-inn2-btn").className = state.selectedInnings === 2 ? "btn-sm btn-soft" : "btn-sm";
   const inn = state.selectedInnings === 2 && sc.innings_2 ? sc.innings_2 : sc.innings_1;
   if (!inn || (!inn.batters.length && !inn.bowlers.length)) {
-    $("scorecard-body").innerHTML = '<div class="empty-state">No deliveries bowled in this innings yet.</div>';
+    $("scorecard-body").innerHTML = '<div class="empty-state">No deliveries recorded in this innings yet.</div>';
     return;
   }
 
@@ -581,51 +397,172 @@ function renderScorecardTable() {
     .join("");
 
   const fowText = inn.fall_of_wickets.length
-    ? inn.fall_of_wickets.map((w) => `${w.wicket}-${w.score} (${escapeHtml(w.batter)}, ${escapeHtml(w.overs)})`).join(" · ")
-    : "None";
+    ? inn.fall_of_wickets.map((w) => `${w.wicket}-${w.score} (${escapeHtml(w.batter)}, ${escapeHtml(w.overs)} ov)`).join(" · ")
+    : "No wickets fallen";
 
   $("scorecard-body").innerHTML = `
-    <div class="section-label">${escapeHtml(inn.batting_team_name)} · ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)})</div>
-    <table class="data-table">
-      <thead><tr><th>Batter</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr></thead>
-      <tbody>${batRows}</tbody>
-    </table>
-    <div style="font-size:0.73rem;color:var(--text-muted);margin-top:8px;">
-      Extras: <strong>${inn.extras}</strong> (wd ${inn.extras_breakdown.wide}, nb ${inn.extras_breakdown["no-ball"]}, b ${inn.extras_breakdown.bye}, lb ${inn.extras_breakdown["leg-bye"]}) · Dots: <strong>${inn.dots}</strong>
+    <div class="section-label">${escapeHtml(inn.batting_team_name)} Innings · ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)} ov)</div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>Batter</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr></thead>
+        <tbody>${batRows}</tbody>
+      </table>
     </div>
-    ${renderOutcomeBar(inn)}
-    <div class="charts-stack">
-      ${renderManhattanSvg(inn.overs_breakdown || [], inn.max_overs || 6)}
-      ${renderWormSvg(sc)}
+    <div style="font-size:13px;color:var(--sage);margin-top:10px;">
+      <strong>Extras:</strong> ${inn.extras} (wd ${inn.extras_breakdown.wide}, nb ${inn.extras_breakdown["no-ball"]}, b ${inn.extras_breakdown.bye}, lb ${inn.extras_breakdown["leg-bye"]})
+      · <strong>Total:</strong> ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)} ov, RR ${Number(inn.run_rate).toFixed(2)})
     </div>
-    <div class="section-label" style="margin-top:14px;">Bowling · ${escapeHtml(inn.bowling_team_name)}</div>
-    <table class="data-table">
-      <thead><tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr></thead>
-      <tbody>${bowlRows}</tbody>
-    </table>
-    <div class="section-label" style="margin-top:12px;">Fall of Wickets</div>
-    <div style="font-size:0.75rem;color:var(--text-muted);">${fowText}</div>
+    <div class="section-label">Bowling · ${escapeHtml(inn.bowling_team_name)}</div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr></thead>
+        <tbody>${bowlRows}</tbody>
+      </table>
+    </div>
+    <div class="section-label">Fall of Wickets</div>
+    <div style="font-size:13px;color:var(--sage);">${fowText}</div>
   `;
+}
+
+function renderGraphs(sc) {
+  const box = $("graphs-body");
+  const inn = sc.current_innings === 2 && sc.innings_2 ? sc.innings_2 : sc.innings_1;
+  const inn1 = sc.innings_1;
+  const inn2 = sc.innings_2;
+  if (!inn1 || !(inn1.overs_breakdown || []).length) {
+    box.innerHTML = '<div class="empty-state">Graphs update automatically as overs are completed.</div>';
+    return;
+  }
+
+  // 1) Manhattan chart
+  const overs = inn.overs_breakdown || [];
+  const maxOvers = sc.max_overs || 6;
+  const maxRuns = Math.max(12, ...overs.map((o) => o.runs));
+  const w = 480, h = 150, padL = 32, padB = 26, padT = 18;
+  const plotW = w - padL - 12, plotH = h - padB - padT;
+  const slots = Math.max(maxOvers, overs.length);
+  const barW = Math.min(44, (plotW / slots) * 0.6);
+  const stepX = plotW / slots;
+
+  const bars = overs
+    .map((o, i) => {
+      const x = padL + i * stepX + (stepX - barW) / 2;
+      const bh = Math.max(4, (o.runs / maxRuns) * plotH);
+      const y = padT + (plotH - bh);
+      const hasWkt = (o.events || []).includes("W");
+      const fill = o.bucket === "11+" ? "#167a55" : o.bucket === "6-10" ? "#4e9d7d" : "#a3b5ac";
+      return `
+        <rect class="chart-bar-anim" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}">
+          <title>Over ${o.over}: ${o.runs} runs (bucket ${o.bucket})${hasWkt ? " · Wicket" : ""}</title>
+        </rect>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="#69766f" font-size="10">Ov ${o.over}</text>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(11, y - 4).toFixed(1)}" text-anchor="middle" fill="#203a30" font-size="10" font-weight="600">${o.runs}</text>
+        ${hasWkt ? `<circle cx="${(x + barW / 2).toFixed(1)}" cy="${Math.max(6, y - 14).toFixed(1)}" r="4" fill="#c84646" />` : ""}`;
+    })
+    .join("");
+
+  // 2) Worm chart
+  const cumPts = (card) => {
+    let sum = 0;
+    const pts = [{ x: 0, y: 0 }];
+    for (const o of card.overs_breakdown || []) { sum += o.runs; pts.push({ x: o.over, y: sum }); }
+    return pts;
+  };
+  const p1 = cumPts(inn1);
+  const p2 = inn2 ? cumPts(inn2) : [];
+  const maxY = Math.max(20, ...p1.map((p) => p.y), ...p2.map((p) => p.y));
+  const sx = (ov) => padL + (ov / maxOvers) * plotW;
+  const sy = (runs) => padT + plotH - (runs / maxY) * plotH;
+  const pathOf = (pts) => pts.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
+
+  // 3) Ball outcome breakdown (accessible text summary + bar)
+  const total = Math.max(1, inn.legal_balls || 1);
+  const wkts = inn.wickets || 0, fours = inn.fours || 0, sixes = inn.sixes || 0, dots = inn.dots || 0;
+  const singles = Math.max(0, total - wkts - fours - sixes - dots);
+  const pct = (n) => ((n / total) * 100).toFixed(1);
+
+  box.innerHTML = `
+    <div class="charts-stack">
+      <div class="chart-box">
+        <div class="chart-title">
+          <span>Manhattan Chart — Runs per Over</span>
+          <span class="chart-legend">
+            <span><b style="color:#a3b5ac">■</b> 0–5</span>
+            <span><b style="color:#4e9d7d">■</b> 6–10</span>
+            <span><b style="color:#167a55">■</b> 11+</span>
+            <span><b style="color:#c84646">●</b> Wicket</span>
+          </span>
+        </div>
+        <p class="chart-caption">${escapeHtml(inn.batting_team_name)} scored ${inn.runs} runs across ${escapeHtml(inn.overs)} overs (${inn.run_rate} runs per over).</p>
+        <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Manhattan chart showing runs scored per over">
+          <line x1="${padL}" y1="${padT + plotH}" x2="${w - 8}" y2="${padT + plotH}" stroke="#e9ece8" stroke-width="1" />
+          <text x="${padL - 6}" y="${padT + 5}" text-anchor="end" fill="#69766f" font-size="9">${maxRuns}</text>
+          <text x="${padL - 6}" y="${padT + plotH}" text-anchor="end" fill="#69766f" font-size="9">0</text>
+          ${bars}
+        </svg>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-title">
+          <span>Worm Graph — Innings Progression</span>
+          <span class="chart-legend">
+            <span><b style="color:#167a55">━</b> Bengaluru (BLR)</span>
+            ${p2.length > 1 ? `<span><b style="color:#203a30">━</b> Mumbai (MUM)</span>` : ""}
+          </span>
+        </div>
+        <p class="chart-caption">Cumulative runs over ${maxOvers} overs comparing scoring momentum.</p>
+        <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Worm graph comparing cumulative innings scores">
+          <line x1="${padL}" y1="${padT + plotH}" x2="${w - 8}" y2="${padT + plotH}" stroke="#e9ece8" stroke-width="1" />
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#e9ece8" stroke-width="1" />
+          <text x="${padL - 6}" y="${padT + 5}" text-anchor="end" fill="#69766f" font-size="9">${maxY}</text>
+          <path class="chart-line-anim" d="${pathOf(p1)}" fill="none" stroke="#167a55" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          ${p2.length > 1 ? `<path class="chart-line-anim" d="${pathOf(p2)}" fill="none" stroke="#203a30" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" />` : ""}
+          ${p1.slice(1).map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3" fill="#167a55" />`).join("")}
+          ${p2.slice(1).map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3" fill="#203a30" />`).join("")}
+          ${Array.from({ length: maxOvers + 1 }, (_, i) => `<text x="${sx(i).toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="#69766f" font-size="9">${i}</text>`).join("")}
+        </svg>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-title">
+          <span>Ball Outcome Distribution</span>
+          <span class="chip tabular">${total} legal balls</span>
+        </div>
+        <div class="outcome-bar">
+          <div class="outcome-seg dots" style="width:${pct(dots)}%"></div>
+          <div class="outcome-seg run" style="width:${pct(singles)}%"></div>
+          <div class="outcome-seg fours" style="width:${pct(fours)}%"></div>
+          <div class="outcome-seg sixes" style="width:${pct(sixes)}%"></div>
+          <div class="outcome-seg wkts" style="width:${pct(wkts)}%"></div>
+        </div>
+        <div class="outcome-legend tabular">
+          <span><b style="color:#94a39c">●</b> ${dots} Dots (${pct(dots)}%)</span>
+          <span><b style="color:#64a588">●</b> ${singles} 1–3s (${pct(singles)}%)</span>
+          <span><b style="color:#167a55">●</b> ${fours} Fours</span>
+          <span><b style="color:#203a30">●</b> ${sixes} Sixes</span>
+          <span><b style="color:#c84646">●</b> ${wkts} Wickets</span>
+        </div>
+      </div>
+    </div>`;
 }
 
 function renderFeed() {
   const list = $("feed-list");
   $("feed-count").textContent = `${state.balls.length} balls`;
   if (!state.balls.length) {
-    list.innerHTML = '<div class="empty-state">Waiting for the first ball from the live simulator…</div>';
+    list.innerHTML = '<div class="empty-state">Waiting for the next delivery from the live simulator…</div>';
     return;
   }
   const latest = [...state.balls].reverse().slice(0, 60);
   list.innerHTML = latest
-    .map((b, idx) => {
+    .map((b) => {
       const info = ballBadgeInfo(b);
       const cls = b.is_wicket ? "wicket" : b.batter_runs === 6 ? "six" : b.batter_runs === 4 ? "four" : "";
-      const animCls = idx === 0 ? "new-ball" : "";
       const commentary = b.commentary
         ? `<div class="feed-commentary">${escapeHtml(b.commentary)}</div>`
         : `<div class="feed-commentary pending">Generating AI commentary…</div>`;
       return `
-        <article class="feed-item ${cls} ${animCls}" data-seq="${b.seq}">
+        <article class="feed-item ${cls}" data-seq="${b.seq}">
           <div class="feed-left">
             <span class="ball-pill tabular ${info.cls}">${escapeHtml(info.token)}</span>
             <span class="feed-over tabular">${escapeHtml(b.ball_label)}</span>
@@ -647,7 +584,7 @@ function renderSummaries() {
   if (!state.summaries.length) { banner.hidden = true; return; }
   const latest = state.summaries[state.summaries.length - 1];
   banner.hidden = false;
-  $("summary-title").textContent = `AI Innings ${latest.innings} Summary — ${latest.score_summary}`;
+  $("summary-title").textContent = `Innings ${latest.innings} Summary — ${latest.score_summary}`;
   $("summary-list").innerHTML = (latest.highlights || []).map((h) => `<li>${escapeHtml(h)}</li>`).join("");
 }
 
@@ -660,7 +597,7 @@ function updatePredictionTarget(activeInn, currentInningsNum) {
     label.dataset.innings = String(currentInningsNum);
     label.dataset.over = String(nextOv);
   } else {
-    label.textContent = "Innings ending soon…";
+    label.textContent = "Innings concluding";
     delete label.dataset.innings;
     delete label.dataset.over;
   }
@@ -695,16 +632,15 @@ function renderMyPredictions() {
 function renderLeaderboard() {
   const box = $("leaderboard-body");
   if (!state.leaderboard.length) {
-    box.innerHTML = '<div class="empty-state">No predictions scored yet. Predict the next over!</div>';
+    box.innerHTML = '<div class="empty-state">No predictions scored yet. Predict the next over to appear here.</div>';
     return;
   }
   const rows = state.leaderboard
     .map((e, i) => {
       const isMe = state.user && e.user_id === state.user.id;
-      const rankBadge = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
       return `
         <tr class="${isMe ? "me-row" : ""}">
-          <td class="num">${rankBadge}</td>
+          <td class="num">${i + 1}</td>
           <td><strong>${escapeHtml(e.name)}</strong>${isMe ? " (You)" : ""}</td>
           <td class="num">${e.exact_hits}</td>
           <td class="num">${e.close_hits}</td>
@@ -713,16 +649,18 @@ function renderLeaderboard() {
     })
     .join("");
   box.innerHTML = `
-    <table class="data-table">
-      <thead><tr><th class="num">#</th><th>Fan</th><th class="num">Exact</th><th class="num">Close</th><th class="num">Pts</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th class="num">#</th><th>Fan</th><th class="num">Exact</th><th class="num">Close</th><th class="num">Pts</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
 }
 
 function renderChat() {
   const box = $("chat-list");
   if (!state.chat.length) {
-    box.innerHTML = '<div class="empty-state">Join the stand and cheer for your team!</div>';
+    box.innerHTML = '<div class="empty-state">No messages yet. Start the conversation!</div>';
     return;
   }
   box.innerHTML = state.chat
@@ -736,7 +674,7 @@ function renderChat() {
       return `
         <div class="chat-msg ${optClass} ${mineClass}">
           <div class="chat-msg-head">
-            <strong class="${roleClass}">${escapeHtml(m.user_name)}${m.user_role === "admin" ? " (Admin)" : ""}</strong>
+            <strong class="${roleClass}">${escapeHtml(m.user_name)}${m.user_role === "admin" ? " · Admin" : ""}</strong>
             <span>${escapeHtml(t)}</span>
           </div>
           <div>${escapeHtml(m.text)}</div>
@@ -812,15 +750,14 @@ function wsUrl() {
 
 function connectWS() {
   if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) return;
-  setConnStatus("reconnecting", state.reconnectAttempt > 0 ? `Replaying #${state.lastSeq}…` : "Connecting…");
+  setConnStatus("reconnecting", state.reconnectAttempt > 0 ? `Syncing #${state.lastSeq}` : "Connecting");
   const ws = new WebSocket(wsUrl());
   state.ws = ws;
-
   let isReplaying = true;
 
   ws.onopen = () => {
     state.reconnectAttempt = 0;
-    setConnStatus("live", "LIVE");
+    setConnStatus("live", "Live");
   };
 
   ws.onmessage = (event) => {
@@ -836,30 +773,17 @@ function connectWS() {
       renderFeed();
       $("seq-badge").textContent = `seq #${state.lastSeq}`;
 
-      // Celebrations + SFX only on live balls (not flood during initial replay)
       if (!isReplaying) {
-        const hero = $("hero-card");
         if (msg.is_wicket) {
-          hero.classList.remove("flash-wicket", "flash-four", "flash-six");
+          const hero = $("hero-card");
+          hero.classList.remove("flash-wicket");
           void hero.offsetWidth;
           hero.classList.add("flash-wicket");
-          showMomentBanner("wicket", "WICKET!");
-          spawnConfetti("wicket");
-          playSfx("wicket");
+          showMomentBanner("wicket", `Wicket · ${msg.batter} (${msg.wicket_type || "out"})`, 600);
         } else if (msg.batter_runs === 6) {
-          hero.classList.remove("flash-wicket", "flash-four", "flash-six");
-          void hero.offsetWidth;
-          hero.classList.add("flash-six");
-          showMomentBanner("six", "MASSIVE SIX!");
-          spawnConfetti("six");
-          playSfx("six");
+          showMomentBanner("six", `Six runs · ${msg.batter}`, 700);
         } else if (msg.batter_runs === 4) {
-          hero.classList.remove("flash-wicket", "flash-four", "flash-six");
-          void hero.offsetWidth;
-          hero.classList.add("flash-four");
-          showMomentBanner("four", "CRACKING FOUR!");
-          spawnConfetti("four");
-          playSfx("four");
+          showMomentBanner("four", `Four runs · ${msg.batter}`, 700);
         }
       }
       refreshMatchDetail();
@@ -868,13 +792,7 @@ function connectWS() {
 
     if (msg.type === "commentary") {
       const target = state.balls.find((b) => b.seq === msg.seq);
-      if (target) {
-        target.commentary = msg.commentary;
-        renderFeed();
-        if (!isReplaying && state.soundEnabled && (target.is_wicket || target.batter_runs >= 4)) {
-          speakText(msg.commentary);
-        }
-      }
+      if (target) { target.commentary = msg.commentary; renderFeed(); }
       return;
     }
 
@@ -897,7 +815,7 @@ function connectWS() {
     }
 
     if (msg.type === "over_complete") {
-      toast(`Over ${msg.over} done: ${msg.actual_runs} runs (${msg.actual_bucket}). ${msg.scored_count} prediction(s) scored!`, "info");
+      toast(`Over ${msg.over} completed: ${msg.actual_runs} runs (${msg.actual_bucket}). ${msg.scored_count} prediction(s) scored.`);
       loadMyPredictions();
       return;
     }
@@ -905,7 +823,7 @@ function connectWS() {
     if (msg.type === "innings_summary") {
       state.summaries = [...state.summaries.filter((s) => s.innings !== msg.innings), msg];
       renderSummaries();
-      toast(`AI Summary ready for Innings ${msg.innings}!`, "info");
+      toast(`Innings ${msg.innings} summary is now available.`);
       return;
     }
 
@@ -918,15 +836,9 @@ function connectWS() {
     }
 
     if (msg.type === "cycle_reset") {
-      state.balls = [];
-      state.summaries = [];
-      state.selectedInnings = 1;
-      renderFeed();
-      renderSummaries();
-      refreshMatchDetail();
-      loadMatches();
-      loadMyPredictions();
-      toast("New live match cycle started!", "info");
+      state.balls = []; state.summaries = []; state.selectedInnings = 1;
+      renderFeed(); renderSummaries(); refreshMatchDetail(); loadMatches(); loadMyPredictions();
+      toast("New match cycle started.");
       return;
     }
 
@@ -934,7 +846,7 @@ function connectWS() {
       isReplaying = false;
       $("viewers-count").textContent = `${msg.viewers || 1} watching`;
       if (msg.replayed_count > 0 && state.seenSeqs.size > msg.replayed_count) {
-        toast(`Replayed ${msg.replayed_count} missed ball(s) in exact order!`, "info");
+        toast(`Replayed ${msg.replayed_count} missed ball(s) in order.`);
       }
       renderMatchStrip();
       return;
@@ -944,7 +856,7 @@ function connectWS() {
   ws.onclose = () => {
     state.ws = null;
     if (!navigator.onLine) { setConnStatus("offline", "Offline"); return; }
-    setConnStatus("reconnecting", "Reconnecting…");
+    setConnStatus("reconnecting", "Reconnecting");
     const delay = Math.min(8000, 600 * Math.pow(1.6, state.reconnectAttempt++));
     clearTimeout(state.reconnectTimer);
     state.reconnectTimer = setTimeout(connectWS, delay);
@@ -952,45 +864,7 @@ function connectWS() {
   ws.onerror = () => ws.close();
 }
 
-/* ---------------- Auth Modal ---------------- */
-function openAuthModal(mode = "login") {
-  state.authMode = mode;
-  $("tab-login").className = mode === "login" ? "active" : "";
-  $("tab-signup").className = mode === "signup" ? "active" : "";
-  $("tab-login").setAttribute("aria-selected", String(mode === "login"));
-  $("tab-signup").setAttribute("aria-selected", String(mode === "signup"));
-  $("field-name").hidden = mode === "login";
-  $("auth-submit-btn").textContent = mode === "login" ? "Log in" : "Create fan account";
-  hideInline($("auth-error"));
-  $("auth-modal").hidden = false;
-  setTimeout(() => (mode === "signup" ? $("auth-name") : $("auth-email")).focus(), 30);
-}
-
-function closeAuthModal() { $("auth-modal").hidden = true; }
-
-function saveSession(token, user) {
-  state.token = token;
-  state.user = user;
-  localStorage.setItem(TOKEN_KEY, token);
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
-  renderAuthUI();
-  renderLeaderboard();
-  renderChat();
-  loadMyPredictions();
-}
-
-function clearSession() {
-  state.token = "";
-  state.user = null;
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-  renderAuthUI();
-  renderLeaderboard();
-  renderChat();
-  loadMyPredictions();
-}
-
-/* ---------------- Stage & Rail Tab Switchers ---------------- */
+/* ---------------- Tabs & Auth ---------------- */
 function setStageTab(tab) {
   document.querySelectorAll("[data-stage-tab]").forEach((b) => {
     const active = b.dataset.stageTab === tab;
@@ -999,6 +873,8 @@ function setStageTab(tab) {
   });
   $("pane-feed").hidden = tab !== "feed";
   $("pane-scorecard").hidden = tab !== "scorecard";
+  $("pane-graphs").hidden = tab !== "graphs";
+  $("pane-xi").hidden = tab !== "xi";
 }
 
 function setRailTab(tab) {
@@ -1015,78 +891,57 @@ function setRailTab(tab) {
 function syncMobileView(tab) {
   document.querySelectorAll(".mobile-nav button").forEach((b) => b.classList.toggle("active", b.dataset.nav === tab));
   if (window.innerWidth >= 1024) {
-    if (tab === "feed" || tab === "scorecard") setStageTab(tab);
+    if (["feed", "scorecard", "graphs", "xi"].includes(tab)) setStageTab(tab);
     else setRailTab(tab);
     return;
   }
-  const isStage = tab === "feed" || tab === "scorecard";
+  const isStage = ["feed", "scorecard", "graphs", "xi"].includes(tab);
   $("main-stage").hidden = !isStage;
   $("rail-stage").hidden = isStage;
   if (isStage) setStageTab(tab);
   else setRailTab(tab);
 }
 
-/* ---------------- Event Wiring ---------------- */
+function openAuthModal(mode = "login") {
+  state.authMode = mode;
+  $("tab-login").className = mode === "login" ? "active" : "";
+  $("tab-signup").className = mode === "signup" ? "active" : "";
+  $("tab-login").setAttribute("aria-selected", String(mode === "login"));
+  $("tab-signup").setAttribute("aria-selected", String(mode === "signup"));
+  $("field-name").hidden = mode === "login";
+  $("auth-submit-btn").textContent = mode === "login" ? "Log in" : "Create account";
+  hideInline($("auth-error"));
+  $("auth-modal").hidden = false;
+  setTimeout(() => (mode === "signup" ? $("auth-name") : $("auth-email")).focus(), 30);
+}
+
+function closeAuthModal() { $("auth-modal").hidden = true; }
+
+function saveSession(token, user) {
+  state.token = token; state.user = user;
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  renderAuthUI(); renderLeaderboard(); renderChat(); loadMyPredictions();
+}
+
+function clearSession() {
+  state.token = ""; state.user = null;
+  localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY);
+  renderAuthUI(); renderLeaderboard(); renderChat(); loadMyPredictions();
+}
+
 function wireEvents() {
-  // Desktop stage & rail tabs
-  document.querySelectorAll("[data-stage-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => setStageTab(btn.dataset.stageTab));
-  });
-  document.querySelectorAll("[data-rail-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => setRailTab(btn.dataset.railTab));
-  });
+  document.querySelectorAll("[data-stage-tab]").forEach((btn) => btn.addEventListener("click", () => setStageTab(btn.dataset.stageTab)));
+  document.querySelectorAll("[data-rail-tab]").forEach((btn) => btn.addEventListener("click", () => setRailTab(btn.dataset.railTab)));
+  document.querySelectorAll(".mobile-nav button").forEach((btn) => btn.addEventListener("click", () => syncMobileView(btn.dataset.nav)));
+  window.addEventListener("resize", () => { if (window.innerWidth >= 1024) { $("main-stage").hidden = false; $("rail-stage").hidden = false; } });
 
-  // Mobile bottom nav
-  document.querySelectorAll(".mobile-nav button").forEach((btn) => {
-    btn.addEventListener("click", () => syncMobileView(btn.dataset.nav));
-  });
-
-  window.addEventListener("resize", () => {
-    if (window.innerWidth >= 1024) {
-      $("main-stage").hidden = false;
-      $("rail-stage").hidden = false;
-    }
-  });
-
-  // Scorecard innings switch
   $("sc-inn1-btn").addEventListener("click", () => { state.selectedInnings = 1; renderScorecardTable(); });
   $("sc-inn2-btn").addEventListener("click", () => { if (!$("sc-inn2-btn").disabled) { state.selectedInnings = 2; renderScorecardTable(); } });
 
-  // Crowd emoji reactions
-  document.querySelectorAll(".react-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const emoji = btn.dataset.emoji;
-      spawnFloatingEmoji(emoji);
-      spawnFloatingEmoji(emoji);
-    });
-  });
+  $("fill-fan-btn").addEventListener("click", () => { openAuthModal("login"); $("auth-email").value = "fan@krikbuzz.live"; $("auth-password").value = "Fan@Krikbuzz2026"; });
+  $("fill-admin-btn").addEventListener("click", () => { openAuthModal("login"); $("auth-email").value = "admin@krikbuzz.live"; $("auth-password").value = "Admin@Krikbuzz2026"; });
 
-  // Stadium SFX toggle
-  $("sound-btn").addEventListener("click", () => {
-    state.soundEnabled = !state.soundEnabled;
-    $("sound-btn").setAttribute("aria-pressed", String(state.soundEnabled));
-    $("sound-btn").classList.toggle("btn-active-on", state.soundEnabled);
-    $("sound-label").textContent = state.soundEnabled ? "SFX On" : "SFX";
-    if (state.soundEnabled) {
-      ensureAudioCtx();
-      playSfx("four");
-      toast("Stadium sound FX & highlight commentary audio enabled!", "info");
-    }
-  });
-
-  // Demo quick-fill buttons
-  $("fill-fan-btn").addEventListener("click", () => {
-    openAuthModal("login");
-    $("auth-email").value = "fan@krikbuzz.live";
-    $("auth-password").value = "Fan@Krikbuzz2026";
-  });
-  $("fill-admin-btn").addEventListener("click", () => {
-    openAuthModal("login");
-    $("auth-email").value = "admin@krikbuzz.live";
-    $("auth-password").value = "Admin@Krikbuzz2026";
-  });
-
-  // Reviewer Guide modal
   $("reviewer-open-btn").addEventListener("click", async () => {
     $("reviewer-modal").hidden = false;
     try {
@@ -1098,8 +953,7 @@ function wireEvents() {
         <div class="telemetry-tile"><span class="k">Database</span><span class="v">${escapeHtml(h.db_mode || "sqlite-wal")}</span></div>
         <div class="telemetry-tile"><span class="k">Redis Pub/Sub</span><span class="v">${h.redis_pubsub ? "active (G1)" : "in-process"}</span></div>
         <div class="telemetry-tile"><span class="k">LLM Chain</span><span class="v">${escapeHtml(providers)}</span></div>
-        <div class="telemetry-tile"><span class="k">WS Clients</span><span class="v">${escapeHtml(h.ws_connections ?? 0)} live</span></div>
-      `;
+        <div class="telemetry-tile"><span class="k">WS Clients</span><span class="v">${escapeHtml(h.ws_connections ?? 0)} live</span></div>`;
     } catch (err) {
       $("telemetry-grid").innerHTML = `<div class="inline-msg error">Telemetry unavailable: ${escapeHtml(err.message)}</div>`;
     }
@@ -1107,10 +961,9 @@ function wireEvents() {
   $("reviewer-close-btn").addEventListener("click", () => { $("reviewer-modal").hidden = true; });
   $("reviewer-modal").addEventListener("click", (e) => { if (e.target === $("reviewer-modal")) $("reviewer-modal").hidden = true; });
 
-  // Auth modal
   $("auth-open-btn").addEventListener("click", () => openAuthModal("login"));
   $("auth-close-btn").addEventListener("click", closeAuthModal);
-  $("logout-btn").addEventListener("click", () => { clearSession(); toast("Signed out", "info"); });
+  $("logout-btn").addEventListener("click", () => { clearSession(); toast("Signed out."); });
   $("tab-login").addEventListener("click", () => openAuthModal("login"));
   $("tab-signup").addEventListener("click", () => openAuthModal("signup"));
   $("auth-modal").addEventListener("click", (e) => { if (e.target === $("auth-modal")) closeAuthModal(); });
@@ -1124,30 +977,22 @@ function wireEvents() {
   $("auth-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideInline($("auth-error"));
-    const email = $("auth-email").value.trim();
-    const password = $("auth-password").value;
-    const name = $("auth-name").value.trim();
+    const email = $("auth-email").value.trim(), password = $("auth-password").value, name = $("auth-name").value.trim();
     if (state.authMode === "signup" && !name) return showInline($("auth-error"), "Please enter your display name.");
     if (!email || !email.includes("@")) return showInline($("auth-error"), "Please enter a valid email address.");
     if (password.length < 6) return showInline($("auth-error"), "Password must be at least 6 characters.");
-
     $("auth-submit-btn").disabled = true;
     try {
       const path = state.authMode === "signup" ? "/api/auth/signup" : "/api/auth/login";
-      const payload = state.authMode === "signup" ? { email, password, name } : { email, password };
-      const data = await apiFetch(path, { method: "POST", body: JSON.stringify(payload) });
+      const data = await apiFetch(path, { method: "POST", body: JSON.stringify(state.authMode === "signup" ? { email, password, name } : { email, password }) });
       saveSession(data.token, data.user);
-      closeAuthModal();
-      $("auth-form").reset();
-      toast(`Welcome, ${data.user.name}!`, "info");
+      closeAuthModal(); $("auth-form").reset();
+      toast(`Signed in as ${data.user.name}.`);
     } catch (err) {
       showInline($("auth-error"), err.message);
-    } finally {
-      $("auth-submit-btn").disabled = false;
-    }
+    } finally { $("auth-submit-btn").disabled = false; }
   });
 
-  // Predictions
   document.querySelectorAll(".bucket-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.selectedBucket = btn.dataset.bucket;
@@ -1160,32 +1005,24 @@ function wireEvents() {
     hideInline($("pred-msg"));
     if (!state.user) return openAuthModal("login");
     const label = $("pred-next-label");
-    const innings = Number(label.dataset.innings);
-    const over = Number(label.dataset.over);
+    const innings = Number(label.dataset.innings), over = Number(label.dataset.over);
     if (!innings || !over || !state.selectedBucket) return;
     $("pred-submit-btn").disabled = true;
     try {
-      await apiFetch(`/api/matches/${MATCH_ID}/predictions`, {
-        method: "POST",
-        body: JSON.stringify({ innings, over, bucket: state.selectedBucket }),
-      });
-      showInline($("pred-msg"), `Locked ${state.selectedBucket} runs for Inn ${innings}, Over ${over}!`, "success");
+      await apiFetch(`/api/matches/${MATCH_ID}/predictions`, { method: "POST", body: JSON.stringify({ innings, over, bucket: state.selectedBucket }) });
+      showInline($("pred-msg"), `Locked ${state.selectedBucket} runs for Inn ${innings}, Over ${over}.`, "success");
       await loadMyPredictions();
-    } catch (err) {
-      showInline($("pred-msg"), err.message, "error");
-    } finally {
-      updatePredSubmitState();
-    }
+    } catch (err) { showInline($("pred-msg"), err.message, "error"); }
+    finally { updatePredSubmitState(); }
   });
 
-  // Optimistic Fan Stand Chat with automatic rollback on HTTP 422 / 429
+  // Optimistic Fan Chat with rollback on 422 / 429
   $("chat-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideInline($("chat-msg"));
     if (!state.user) return openAuthModal("login");
     const text = $("chat-input").value.trim();
     if (!text) return showInline($("chat-msg"), "Type a message first.");
-
     const tempId = `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     state.chat.push({ type: "chat", id: tempId, user_id: state.user.id, user_name: state.user.name, user_role: state.user.role, text, created_at: Date.now() / 1000, _optimistic: true });
     renderChat();
@@ -1195,25 +1032,18 @@ function wireEvents() {
       const data = await apiFetch(`/api/matches/${MATCH_ID}/chat`, { method: "POST", body: JSON.stringify({ text }) });
       const confirmed = data.message;
       const optIdx = state.chat.findIndex((c) => c.id === tempId);
-      if (state.chat.some((c) => c.id === confirmed.id)) {
-        if (optIdx !== -1) state.chat.splice(optIdx, 1);
-      } else if (optIdx !== -1) {
-        state.chat[optIdx] = confirmed;
-      } else {
-        state.chat.push(confirmed);
-      }
+      if (state.chat.some((c) => c.id === confirmed.id)) { if (optIdx !== -1) state.chat.splice(optIdx, 1); }
+      else if (optIdx !== -1) state.chat[optIdx] = confirmed;
+      else state.chat.push(confirmed);
       renderChat();
     } catch (err) {
       state.chat = state.chat.filter((c) => c.id !== tempId);
       renderChat();
       $("chat-input").value = text;
       showInline($("chat-msg"), err.message, "error");
-    } finally {
-      $("chat-send-btn").disabled = false;
-    }
+    } finally { $("chat-send-btn").disabled = false; }
   });
 
-  // Ask the Match AI (with Listen & Refusal tags)
   async function submitAsk(questionText) {
     hideInline($("ask-msg"));
     const question = questionText.trim();
@@ -1224,68 +1054,57 @@ function wireEvents() {
       const hist = $("ask-history");
       if (hist.querySelector(".empty-state")) hist.innerHTML = "";
       const item = document.createElement("div");
-      const metaText = data.refused ? "Refused · outside stored data" : `Grounded DB facts · ${escapeHtml(data.provider || "verified")}`;
+      const meta = data.refused ? "Refused · outside stored match data" : `Verified match data · ${escapeHtml(data.provider || "grounded")}`;
       item.innerHTML = `
         <div class="ask-q">Q: ${escapeHtml(question)}</div>
         <div class="ask-a ${data.refused ? "refused" : ""}">
           <div>${escapeHtml(data.answer)}</div>
           <div class="ask-meta-row">
-            <span class="ask-meta">${metaText}</span>
-            <button type="button" class="btn-sm btn-ghost listen-btn" style="padding:2px 7px;font-size:0.66rem;">Listen</button>
+            <span class="ask-meta">${meta}</span>
+            <button type="button" class="btn-sm btn-ghost listen-btn" style="padding:2px 8px;font-size:11px;">Listen</button>
           </div>
         </div>`;
       item.querySelector(".listen-btn").addEventListener("click", () => speakText(data.answer));
       hist.appendChild(item);
       hist.scrollTop = hist.scrollHeight;
       $("ask-input").value = "";
-    } catch (err) {
-      showInline($("ask-msg"), err.message, "error");
-    } finally {
-      $("ask-send-btn").disabled = false;
-    }
+    } catch (err) { showInline($("ask-msg"), err.message, "error"); }
+    finally { $("ask-send-btn").disabled = false; }
   }
 
   $("ask-form").addEventListener("submit", (e) => { e.preventDefault(); submitAsk($("ask-input").value); });
   document.querySelectorAll(".ask-chip").forEach((c) => c.addEventListener("click", () => { $("ask-input").value = c.dataset.q; submitAsk(c.dataset.q); }));
 
-  // Voice Ask (Web Speech API)
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceBtn = $("voice-btn");
-  if (!SpeechRec) {
-    voiceBtn.title = "Voice input not supported in this browser";
-    voiceBtn.disabled = true;
-  } else {
+  if (!SpeechRec) { voiceBtn.disabled = true; voiceBtn.title = "Voice input unavailable in this browser"; }
+  else {
     const rec = new SpeechRec();
     rec.lang = "en-IN"; rec.interimResults = false; rec.maxAlternatives = 1;
     rec.onstart = () => voiceBtn.classList.add("listening");
     rec.onend = () => voiceBtn.classList.remove("listening");
-    rec.onresult = (event) => {
-      const spoken = event.results?.[0]?.[0]?.transcript || "";
-      if (spoken) { $("ask-input").value = spoken; submitAsk(spoken); }
-    };
-    rec.onerror = () => showInline($("ask-msg"), "Could not capture voice input. Try typing.");
+    rec.onresult = (e) => { const s = e.results?.[0]?.[0]?.transcript || ""; if (s) { $("ask-input").value = s; submitAsk(s); } };
+    rec.onerror = () => showInline($("ask-msg"), "Could not capture voice input.");
     voiceBtn.addEventListener("click", () => { try { rec.start(); } catch { /* ignore */ } });
   }
 
-  // Web Push Wicket Alerts
-  function urlBase64ToUint8Array(base64String) {
-    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-    const rawData = atob(base64);
-    return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
+  function urlBase64ToUint8Array(b64) {
+    const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
   }
 
   $("push-btn").addEventListener("click", async () => {
-    if (!("Notification" in window)) return toast("Browser notifications not supported on this device.", "warn");
+    if (!("Notification" in window)) return toast("Browser notifications are not supported here.", "warn");
     if (state.alertsEnabled) {
       state.alertsEnabled = false;
       $("push-btn").setAttribute("aria-pressed", "false");
       $("push-btn").classList.remove("btn-active-on");
       $("push-label").textContent = "Alerts";
-      return toast("Wicket alerts muted.", "info");
+      return toast("Wicket alerts muted.");
     }
     const perm = await Notification.requestPermission();
-    if (perm !== "granted") return toast("Permission denied — in-app wicket banners stay active.", "warn");
+    if (perm !== "granted") return toast("Notification permission denied. In-app alerts remain active.", "warn");
     if ("serviceWorker" in navigator && "PushManager" in window) {
       try {
         const { public_key } = await apiFetch("/api/push/public-key");
@@ -1294,28 +1113,24 @@ function wireEvents() {
           const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(public_key) }));
           await apiFetch("/api/push/subscribe", { method: "POST", body: JSON.stringify(sub.toJSON()) });
         }
-      } catch { /* fallback to WS Notification API */ }
+      } catch { /* WS Notification API fallback */ }
     }
     state.alertsEnabled = true;
     $("push-btn").setAttribute("aria-pressed", "true");
     $("push-btn").classList.add("btn-active-on");
-    $("push-label").textContent = "Alerts On";
-    toast("Wicket push alerts enabled!", "info");
+    $("push-label").textContent = "Alerts on";
+    toast("Wicket alerts enabled.");
   });
 
-  // Live Replay Test button
   $("reconnect-demo-btn").addEventListener("click", () => {
     if (!state.ws) return connectWS();
     const prevSeq = state.lastSeq;
-    toast(`Dropping socket at seq #${prevSeq} for 3.5s to prove replay…`, "warn", 3500);
+    toast(`Pausing WebSocket at seq #${prevSeq} for 3.5s to verify replay…`, "warn", 3500);
     setConnStatus("reconnecting", `Paused #${prevSeq}`);
-    state.ws.onclose = null;
-    state.ws.close();
-    state.ws = null;
+    state.ws.onclose = null; state.ws.close(); state.ws = null;
     setTimeout(() => connectWS(), 3500);
   });
 
-  // Admin Simulator Controls
   document.querySelectorAll("[data-sim]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const action = btn.dataset.sim;
@@ -1332,20 +1147,14 @@ function wireEvents() {
         if (action === "toggle") {
           state.simRunning = res.status === "started";
           $("sim-toggle-btn").textContent = state.simRunning ? "Pause Auto" : "Resume Auto";
-          toast(`Auto simulator ${state.simRunning ? "resumed" : "paused"}`, "info");
+          toast(`Auto simulator ${state.simRunning ? "resumed" : "paused"}.`);
         }
-      } catch (err) {
-        toast(err.message, "warn");
-      }
+      } catch (err) { toast(err.message, "warn"); }
     });
   });
 
   window.addEventListener("offline", () => { $("offline-banner").hidden = false; setConnStatus("offline", "Offline"); });
   window.addEventListener("online", () => { $("offline-banner").hidden = true; connectWS(); refreshMatchDetail(); });
-  document.addEventListener("visibilitychange", () => {
-    const track = $("ticker-track");
-    if (track) track.style.animationPlayState = document.hidden ? "paused" : "running";
-  });
   setInterval(() => { if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send("ping"); }, 25000);
   setInterval(loadMatches, 15000);
 }
@@ -1362,42 +1171,10 @@ async function validateSessionOnBoot() {
   }
 }
 
-function initMotionEffects() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  // 1) Cursor-tracking spotlight glow on Hero Scorebug
-  const hero = $("hero-card");
-  if (hero) {
-    hero.addEventListener("pointermove", (e) => {
-      const rect = hero.getBoundingClientRect();
-      hero.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
-      hero.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(1)}px`);
-    });
-  }
-
-  // 2) Magnetic spring pull on primary CTAs (desktop pointer devices)
-  if (window.matchMedia("(pointer: fine)").matches) {
-    document.querySelectorAll(".btn-primary, #auth-open-btn").forEach((btn) => {
-      btn.classList.add("magnetic");
-      btn.addEventListener("pointermove", (e) => {
-        const r = btn.getBoundingClientRect();
-        const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
-        const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
-        btn.style.setProperty("--mag-x", `${dx.toFixed(1)}px`);
-        btn.style.setProperty("--mag-y", `${dy.toFixed(1)}px`);
-      });
-      btn.addEventListener("pointerleave", () => {
-        btn.style.setProperty("--mag-x", "0px");
-        btn.style.setProperty("--mag-y", "0px");
-      });
-    });
-  }
-}
-
 async function boot() {
   renderAuthUI();
+  renderPlayingXI();
   wireEvents();
-  initMotionEffects();
   if (window.innerWidth < 1024) syncMobileView("feed");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   $("offline-banner").hidden = navigator.onLine;
