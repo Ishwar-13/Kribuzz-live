@@ -26,6 +26,7 @@ from backend.config import BASE_DIR, settings
 from backend.cricket import BUCKETS, build_match_facts
 from backend.db import ConflictError, Database, DuplicateError
 from backend.moderation import moderate_chat_message
+from backend.platform_data import build_platform_overview
 from backend.push import PushService
 from backend.rate_limit import SlidingWindowRateLimiter
 from backend.simulator import MatchSimulator
@@ -286,6 +287,21 @@ def create_app(
         since_seq = _parse_since(since)
         balls = db.get_balls_since(match_id, since_seq)
         return {"balls": balls}
+
+    # ------------------------------------------------------------------
+    # Platform Overview (Live/Upcoming/Past, Points Table, Teams, Players)
+    # ------------------------------------------------------------------
+    @app.get("/api/platform/overview")
+    async def platform_overview(request: Request) -> dict[str, Any]:
+        db = request.app.state.db
+        match = db.get_match("demo")
+        if match is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demo match not found")
+        balls = db.get_cycle_balls("demo", int(match["current_cycle"]))
+        leaderboard = db.get_leaderboard("demo")
+        facts = build_match_facts(match, balls, leaderboard)
+        viewers = request.app.state.ws_hub.connection_count("demo")
+        return build_platform_overview(match, facts, viewers)
 
     # ------------------------------------------------------------------
     # Predictions & Leaderboard (M4)

@@ -296,3 +296,15 @@ async def test_ws_buffer_during_replay_no_gaps_no_duplicates():
     assert ball_seqs == [1, 2, 3, 4], f"Expected strict [1,2,3,4], got {ball_seqs}"
     assert conn.replaying is False
     hub.disconnect(conn)
+
+
+def test_platform_overview_endpoint(client: TestClient):
+    r = client.get("/api/platform/overview")
+    assert r.status_code == 200
+    data = r.json()
+    statuses = {f["status"] for f in data["fixtures"]}
+    assert statuses == {"live", "upcoming", "past"}
+    assert len(data["points_table"]) >= 6
+    assert len(data["players"]) >= 10
+    assert len(data["teams"]) >= 6
+    assert len(data["reports"]) >= 3

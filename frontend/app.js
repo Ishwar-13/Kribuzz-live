@@ -66,6 +66,11 @@ const state = {
   alertsEnabled: false,
   lastScoreKey: "",
   momentTimer: null,
+  platform: null,
+  fixtureFilter: "all",
+  fixtureSearch: "",
+  playerTeam: "ALL",
+  playerSearch: "",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -219,23 +224,214 @@ function renderPlayingXI() {
 
 function renderMatchStrip() {
   const strip = $("match-strip");
-  if (!state.matches.length) return;
-  strip.innerHTML = state.matches
-    .map((m) => {
-      const isLive = m.id === MATCH_ID;
-      const sc = m.current_score;
-      const sub = isLive && sc
-        ? `${sc.team} ${sc.runs}/${sc.wickets} (${sc.overs} ov) · ${m.viewers || 0} watching`
-        : `${m.max_overs} overs · Scheduled`;
+  const fixtures = state.platform?.fixtures || [];
+  if (!fixtures.length) return;
+  // Show Live + first Upcoming + first Past Result cleanly in the Match Centre strip
+  const live = fixtures.find((f) => f.status === "live");
+  const up = fixtures.find((f) => f.status === "upcoming");
+  const past = fixtures.find((f) => f.status === "past");
+  const pick = [live, up, past].filter(Boolean);
+  strip.innerHTML = pick
+    .map((f) => {
+      const isLive = f.status === "live";
+      const badgeCls = isLive ? "live" : "upcoming";
+      const badgeText = isLive ? "Live" : f.status === "upcoming" ? "Upcoming" : "Result";
+      const sub = isLive ? f.summary : f.status === "upcoming" ? f.date_label : (f.score_a ? `${f.team_a} ${f.score_a} vs ${f.team_b} ${f.score_b}` : f.date_label);
       return `
-        <div class="match-card-mini ${isLive ? "active" : ""}">
+        <button type="button" class="match-card-mini ${isLive ? "active" : ""}" data-jump-fixture="${escapeHtml(f.status)}" style="text-align:left;cursor:pointer;">
           <div>
-            <div class="teams">${escapeHtml(m.team_a)} vs ${escapeHtml(m.team_b)}</div>
+            <div class="teams">${escapeHtml(f.team_a)} vs ${escapeHtml(f.team_b)}</div>
             <div class="sub tabular">${escapeHtml(sub)}</div>
           </div>
-          <span class="status-badge ${isLive ? "live" : "upcoming"}">${isLive ? "Live" : "Upcoming"}</span>
-        </div>`;
+          <span class="status-badge ${badgeCls}">${badgeText}</span>
+        </button>`;
     })
+    .join("");
+  strip.querySelectorAll("[data-jump-fixture]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const st = btn.dataset.jumpFixture;
+      if (st === "live") {
+        setPlatformPage("centre");
+      } else {
+        state.fixtureFilter = st;
+        document.querySelectorAll("[data-fixture-filter]").forEach((p) => p.classList.toggle("active", p.dataset.fixtureFilter === st));
+        renderFixtures();
+        setPlatformPage("fixtures");
+      }
+    });
+  });
+}
+
+function setPlatformPage(page) {
+  document.querySelectorAll("[data-page]").forEach((btn) => {
+    const active = btn.dataset.page === page;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  ["centre", "fixtures", "table", "players", "teams"].forEach((id) => {
+    const el = $(`page-${id}`);
+    if (el) el.hidden = id !== page;
+  });
+  if (page === "fixtures") renderFixtures();
+  else if (page === "table") renderPointsTable();
+  else if (page === "players") renderPlayersAndStats();
+  else if (page === "teams") renderTeamsAndReports();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderFixtures() {
+  const grid = $("fixtures-grid");
+  const all = state.platform?.fixtures || [];
+  const q = state.fixtureSearch.trim().toLowerCase();
+  const filtered = all.filter((f) => {
+    if (state.fixtureFilter !== "all" && f.status !== state.fixtureFilter) return false;
+    if (!q) return true;
+    return `${f.team_a} ${f.team_b} ${f.team_a_name} ${f.team_b_name} ${f.venue} ${f.series} ${f.format}`.toLowerCase().includes(q);
+  });
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No matches match your current filter.</div>';
+    return;
+  }
+  grid.innerHTML = filtered
+    .map((f) => {
+      const badgeText = f.status === "live" ? "Live" : f.status === "upcoming" ? "Upcoming" : "Result";
+      const badgeCls = f.status === "live" ? "live" : "upcoming";
+      return `
+        <article class="fixture-card ${f.status === "live" ? "is-live" : ""}">
+          <div class="fixture-meta">
+            <span>${escapeHtml(f.series)} · ${escapeHtml(f.format)}</span>
+            <span class="status-badge ${badgeCls}">${badgeText}</span>
+          </div>
+          <div>
+            <div class="fixture-team-row">
+              <span class="fixture-team-left"><span class="fixture-code">${escapeHtml(f.team_a)}</span><span>${escapeHtml(f.team_a_name)}</span></span>
+              <span class="tabular">${escapeHtml(f.score_a || "—")}</span>
+            </div>
+            <div class="fixture-team-row" style="margin-top:8px;">
+              <span class="fixture-team-left"><span class="fixture-code">${escapeHtml(f.team_b)}</span><span>${escapeHtml(f.team_b_name)}</span></span>
+              <span class="tabular">${escapeHtml(f.score_b || "—")}</span>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--sage);">${escapeHtml(f.venue)} · ${escapeHtml(f.date_label)}</div>
+          <div class="fixture-summary">
+            <span>${f.status === "live" ? `<strong>${escapeHtml(f.summary)}</strong>` : escapeHtml(f.summary)}</span>
+            ${f.status === "live" ? `<button type="button" class="btn-sm btn-primary" data-open-live="1">Open Centre</button>` : ""}
+          </div>
+        </article>`;
+    })
+    .join("");
+  grid.querySelectorAll("[data-open-live]").forEach((btn) => btn.addEventListener("click", () => setPlatformPage("centre")));
+}
+
+function renderPointsTable() {
+  const box = $("points-table-body");
+  const rows = state.platform?.points_table || [];
+  if (!rows.length) { box.innerHTML = '<div class="empty-state">Standings loading…</div>'; return; }
+  box.innerHTML = `
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>Team</th>
+          <th class="num">P</th>
+          <th class="num">W</th>
+          <th class="num">L</th>
+          <th class="num">T</th>
+          <th class="num">NRR</th>
+          <th class="num">Pts</th>
+          <th>Form</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows
+          .map(
+            (t, i) => `
+          <tr>
+            <td class="num">${i + 1}</td>
+            <td>${t.qualified ? '<span class="q-dot" title="Qualification spot"></span>' : ""}<strong>${escapeHtml(t.name)}</strong> <span style="color:var(--sage);font-size:12px;">(${escapeHtml(t.code)})</span></td>
+            <td class="num">${t.matches}</td>
+            <td class="num">${t.won}</td>
+            <td class="num">${t.lost}</td>
+            <td class="num">${t.tied}</td>
+            <td class="num">${escapeHtml(t.nrr)}</td>
+            <td class="num"><strong>${t.points}</strong></td>
+            <td><span class="form-pills">${(t.form || []).map((f) => `<span class="form-pill ${f}">${f}</span>`).join("")}</span></td>
+          </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>`;
+}
+
+function renderPlayersAndStats() {
+  const p = state.platform;
+  if (!p) return;
+
+  const liveBat = p.live_batting_leaders || [];
+  $("live-bat-leaders").innerHTML = liveBat.length
+    ? `<table class="data-table"><thead><tr><th>Batter</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr></thead><tbody>${liveBat
+        .map((b) => `<tr><td><strong>${escapeHtml(b.name)}</strong> <span style="font-size:11px;color:var(--sage);">(${escapeHtml(b.team)})</span></td><td class="num"><strong>${b.runs}</strong></td><td class="num">${b.balls}</td><td class="num">${b.fours}</td><td class="num">${b.sixes}</td><td class="num">${Number(b.strike_rate).toFixed(1)}</td></tr>`)
+        .join("")}</tbody></table>`
+    : '<div class="empty-state">Waiting for live batting stats…</div>';
+
+  const liveBowl = p.live_bowling_leaders || [];
+  $("live-bowl-leaders").innerHTML = liveBowl.length
+    ? `<table class="data-table"><thead><tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr></thead><tbody>${liveBowl
+        .map((b) => `<tr><td><strong>${escapeHtml(b.name)}</strong> <span style="font-size:11px;color:var(--sage);">(${escapeHtml(b.team)})</span></td><td class="num">${escapeHtml(b.overs)}</td><td class="num">${b.runs}</td><td class="num"><strong>${b.wickets}</strong></td><td class="num">${Number(b.economy).toFixed(2)}</td></tr>`)
+        .join("")}</tbody></table>`
+    : '<div class="empty-state">Waiting for live bowling stats…</div>';
+
+  const q = state.playerSearch.trim().toLowerCase();
+  const list = (p.players || []).filter((pl) => {
+    if (state.playerTeam !== "ALL" && pl.team !== state.playerTeam) return false;
+    if (!q) return true;
+    return `${pl.name} ${pl.team} ${pl.role}`.toLowerCase().includes(q);
+  });
+  $("players-table-body").innerHTML = list.length
+    ? `<table class="data-table"><thead><tr><th>Player</th><th>Team</th><th>Role</th><th class="num">Mat</th><th class="num">Runs</th><th class="num">Avg</th><th class="num">SR</th><th class="num">HS</th><th class="num">Wkts</th><th class="num">Econ</th></tr></thead><tbody>${list
+        .map((pl) => `<tr><td><strong>${escapeHtml(pl.name)}</strong></td><td>${escapeHtml(pl.team)}</td><td style="color:var(--sage);">${escapeHtml(pl.role)}</td><td class="num">${pl.matches}</td><td class="num"><strong>${pl.runs}</strong></td><td class="num">${pl.avg}</td><td class="num">${pl.sr}</td><td class="num">${escapeHtml(pl.hs)}</td><td class="num"><strong>${pl.wickets}</strong></td><td class="num">${pl.econ || "—"}</td></tr>`)
+        .join("")}</tbody></table>`
+    : '<div class="empty-state">No players match your search.</div>';
+}
+
+function renderTeamsAndReports() {
+  const p = state.platform;
+  if (!p) return;
+  $("teams-grid").innerHTML = (p.teams || [])
+    .map(
+      (t) => `
+      <article class="team-profile-card">
+        <div class="team-profile-head">
+          <div class="team-crest ${t.code === "MUM" ? "mum" : ""}">${escapeHtml(t.code)}</div>
+          <div>
+            <div style="font-size:16px;font-weight:600;color:var(--forest);">${escapeHtml(t.name)}</div>
+            <div style="font-size:12px;color:var(--sage);">${escapeHtml(t.venue)}, ${escapeHtml(t.city)}</div>
+          </div>
+        </div>
+        <div class="team-profile-meta">
+          <div>Captain<strong>${escapeHtml(t.captain)}</strong></div>
+          <div>Coach<strong>${escapeHtml(t.coach)}</strong></div>
+          <div>Record<strong class="tabular">${t.won}W · ${t.lost}L (${t.points} pts)</strong></div>
+          <div>Titles<strong class="tabular">${t.titles}</strong></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sage);">
+          <span>Recent Form</span>
+          <span class="form-pills">${(t.form || []).map((f) => `<span class="form-pill ${f}">${f}</span>`).join("")}</span>
+        </div>
+      </article>`
+    )
+    .join("");
+
+  $("reports-grid").innerHTML = (p.reports || [])
+    .map(
+      (r) => `
+      <article class="report-card">
+        <span class="chip accent">${escapeHtml(r.tag)}</span>
+        <h3>${escapeHtml(r.title)}</h3>
+        <p>${escapeHtml(r.summary)}</p>
+        <div style="font-size:12px;color:var(--sage);margin-top:10px;">${escapeHtml(r.date)}</div>
+      </article>`
+    )
     .join("");
 }
 
@@ -475,14 +671,70 @@ function renderGraphs(sc) {
   const sy = (runs) => padT + plotH - (runs / maxY) * plotH;
   const pathOf = (pts) => pts.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
 
-  // 3) Ball outcome breakdown (accessible text summary + bar)
+  // 3) Ball outcome breakdown + Partnership & Scoring-Zone radial visual
   const total = Math.max(1, inn.legal_balls || 1);
   const wkts = inn.wickets || 0, fours = inn.fours || 0, sixes = inn.sixes || 0, dots = inn.dots || 0;
   const singles = Math.max(0, total - wkts - fours - sixes - dots);
   const pct = (n) => ((n / total) * 100).toFixed(1);
+  const pRuns = (inn.striker?.runs || 0) + (inn.non_striker?.runs || 0);
+  const pBalls = (inn.striker?.balls || 0) + (inn.non_striker?.balls || 0);
+  const bdryRuns = fours * 4 + sixes * 6;
+  const bdryPct = inn.runs > 0 ? ((bdryRuns / inn.runs) * 100).toFixed(0) : "0";
+
+  // Radial Scoring-Zone wheel built strictly from actual ball outcome distribution
+  const rays = [];
+  const sampleOutcomes = [
+    ...Array(fours).fill({ r: 58, c: "#167a55", w: 2.2 }),
+    ...Array(sixes).fill({ r: 70, c: "#203a30", w: 2.8 }),
+    ...Array(Math.min(singles, 18)).fill({ r: 34, c: "#64a588", w: 1.4 }),
+  ];
+  sampleOutcomes.forEach((s, idx) => {
+    const angle = ((idx * 137.5) % 360) * (Math.PI / 180);
+    const x2 = 80 + Math.cos(angle) * s.r;
+    const y2 = 80 + Math.sin(angle) * s.r;
+    rays.push(`<line x1="80" y1="80" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${s.c}" stroke-width="${s.w}" stroke-linecap="round" opacity="0.88" />`);
+  });
 
   box.innerHTML = `
     <div class="charts-stack">
+      <div class="analytics-row">
+        <div class="kpi-tile">
+          <div class="k">Active Pair Combined</div>
+          <div class="v tabular">${pRuns} <span style="font-size:13px;font-weight:500;color:var(--sage);">(${pBalls} balls)</span></div>
+          <div class="s">Current crease batters</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="k">Boundary Runs</div>
+          <div class="v tabular">${bdryRuns} <span style="font-size:13px;font-weight:500;color:var(--emerald);">${bdryPct}%</span></div>
+          <div class="s">${fours} fours · ${sixes} sixes</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="k">Powerplay Score</div>
+          <div class="v tabular">${inn.powerplay_runs || 0}</div>
+          <div class="s">First 2 overs</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-title">
+          <span>Scoring Distribution Field</span>
+          <span class="chart-legend">
+            <span><b style="color:#64a588">━</b> 1–3s</span>
+            <span><b style="color:#167a55">━</b> 4s</span>
+            <span><b style="color:#203a30">━</b> 6s</span>
+          </span>
+        </div>
+        <p class="chart-caption">Illustrative radial layout of actual recorded scoring deliveries (${fours} fours, ${sixes} sixes, ${singles} rotating balls).</p>
+        <div style="display:flex;justify-content:center;">
+          <svg viewBox="0 0 160 160" width="190" height="190" role="img" aria-label="Scoring distribution field diagram">
+            <circle cx="80" cy="80" r="70" fill="#f3faf6" stroke="#b7dec7" stroke-width="1.5" />
+            <circle cx="80" cy="80" r="44" fill="none" stroke="#dce5e0" stroke-width="1" stroke-dasharray="4 3" />
+            <rect x="76" y="69" width="8" height="22" rx="2" fill="#e9ece8" stroke="#9fb8ac" stroke-width="0.8" />
+            ${rays.join("")}
+          </svg>
+        </div>
+      </div>
+
       <div class="chart-box">
         <div class="chart-title">
           <span>Manhattan Chart — Runs per Over</span>
@@ -709,9 +961,13 @@ async function refreshMatchDetail() {
 
 async function loadMatches() {
   try {
-    const data = await apiFetch("/api/matches");
-    state.matches = data.matches || [];
+    const data = await apiFetch("/api/platform/overview");
+    state.platform = data;
     renderMatchStrip();
+    if (!$("page-fixtures").hidden) renderFixtures();
+    if (!$("page-table").hidden) renderPointsTable();
+    if (!$("page-players").hidden) renderPlayersAndStats();
+    if (!$("page-teams").hidden) renderTeamsAndReports();
   } catch { /* ignore */ }
 }
 
@@ -931,9 +1187,38 @@ function clearSession() {
 }
 
 function wireEvents() {
+  // Top-level platform nav
+  document.querySelectorAll("[data-page]").forEach((btn) => btn.addEventListener("click", () => setPlatformPage(btn.dataset.page)));
+
+  // Fixtures filter & search
+  document.querySelectorAll("[data-fixture-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.fixtureFilter = btn.dataset.fixtureFilter;
+      document.querySelectorAll("[data-fixture-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderFixtures();
+    });
+  });
+  $("fixture-search").addEventListener("input", (e) => {
+    state.fixtureSearch = e.target.value;
+    renderFixtures();
+  });
+
+  // Players filter & search
+  document.querySelectorAll("[data-player-team]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.playerTeam = btn.dataset.playerTeam;
+      document.querySelectorAll("[data-player-team]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderPlayersAndStats();
+    });
+  });
+  $("player-search").addEventListener("input", (e) => {
+    state.playerSearch = e.target.value;
+    renderPlayersAndStats();
+  });
+
   document.querySelectorAll("[data-stage-tab]").forEach((btn) => btn.addEventListener("click", () => setStageTab(btn.dataset.stageTab)));
   document.querySelectorAll("[data-rail-tab]").forEach((btn) => btn.addEventListener("click", () => setRailTab(btn.dataset.railTab)));
-  document.querySelectorAll(".mobile-nav button").forEach((btn) => btn.addEventListener("click", () => syncMobileView(btn.dataset.nav)));
+  document.querySelectorAll(".mobile-nav button").forEach((btn) => btn.addEventListener("click", () => { setPlatformPage("centre"); syncMobileView(btn.dataset.nav); }));
   window.addEventListener("resize", () => { if (window.innerWidth >= 1024) { $("main-stage").hidden = false; $("rail-stage").hidden = false; } });
 
   $("sc-inn1-btn").addEventListener("click", () => { state.selectedInnings = 1; renderScorecardTable(); });
