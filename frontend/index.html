@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=12" />
-  <link rel="stylesheet" href="/static/animations.css?v=12" />
+  <link rel="stylesheet" href="/static/styles.css?v=13" />
+  <link rel="stylesheet" href="/static/animations.css?v=13" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to live scoreboard</a>
@@ -58,32 +58,37 @@
     Offline mode — displaying the last synced scorecard. Live updates will resume automatically when your connection returns.
   </div>
 
-  <!-- Top-Level Platform Navigation (Cricket Central IA Section 4) -->
+  <!-- Google Sports Style Tournament Bar & Pill Navigation -->
   <nav class="platform-nav" aria-label="Platform sections">
-    <div class="platform-nav-inner" role="tablist">
-      <button type="button" class="pnav-btn active" data-page="centre" role="tab" aria-selected="true">Match Centre</button>
-      <button type="button" class="pnav-btn" data-page="fixtures" role="tab" aria-selected="false">Live, Upcoming &amp; Past</button>
-      <button type="button" class="pnav-btn" data-page="table" role="tab" aria-selected="false">Points Table</button>
-      <button type="button" class="pnav-btn" data-page="players" role="tab" aria-selected="false">Players &amp; Stats</button>
-      <button type="button" class="pnav-btn" data-page="teams" role="tab" aria-selected="false">Teams &amp; Reports</button>
+    <div class="platform-nav-inner">
+      <div class="gs-series-id" aria-hidden="true">
+        <span class="gs-trophy-dot"></span>
+        <span>Premier Showcase 2026</span>
+      </div>
+      <div class="gs-nav-pills" role="tablist">
+        <button type="button" class="pnav-btn active" data-page="centre" role="tab" aria-selected="true">Match Centre</button>
+        <button type="button" class="pnav-btn" data-page="fixtures" role="tab" aria-selected="false">Matches</button>
+        <button type="button" class="pnav-btn" data-page="table" role="tab" aria-selected="false">Table</button>
+        <button type="button" class="pnav-btn" data-page="players" role="tab" aria-selected="false">Stats &amp; Players</button>
+        <button type="button" class="pnav-btn" data-page="teams" role="tab" aria-selected="false">Teams &amp; News</button>
+      </div>
     </div>
   </nav>
 
   <main id="main-content" class="container">
     <!-- ==================== PAGE 1: MATCH CENTRE ==================== -->
     <div id="page-centre" class="page-view">
-    <!-- What is live / upcoming -->
-    <div id="match-strip" class="match-strip" aria-label="Live and upcoming matches"></div>
+    <!-- Google Sports 2-Row Match Carousel Strip -->
+    <div id="match-strip" class="match-strip" aria-label="All matches scoreboard strip"></div>
 
-    <!-- Match Centre Summary Hero Card -->
-    <section id="hero-card" class="hero-card" aria-label="Live match summary">
-      <div class="hero-top">
-        <div class="match-heading">
-          <div class="match-kicker">
-            <span id="match-status-badge" class="status-badge live">Live</span>
-            <span>T6 Exhibition Showcase · Match #1 · Always-live demo</span>
-          </div>
-          <h1 id="match-title" class="match-title">Bengaluru Blasters vs Mumbai Titans</h1>
+    <!-- Google Sports Symmetrical Match Hub Hero Card -->
+    <section id="hero-card" class="hero-card gs-hero" aria-label="Live match summary">
+      <div class="gs-hero-top">
+        <div class="gs-kicker-left">
+          <span id="match-status-badge" class="status-badge live">Live</span>
+          <span id="match-title" class="gs-match-kicker">Bengaluru Blasters vs Mumbai Titans</span>
+          <span class="gs-sep" aria-hidden="true">·</span>
+          <span class="gs-submeta">Match 1 · T6 Exhibition</span>
         </div>
         <div class="hero-meta tabular mono">
           <span id="viewers-count">0 watching</span>
@@ -92,43 +97,54 @@
         </div>
       </div>
 
-      <div class="score-row" aria-live="polite">
-        <div class="score-left">
-          <div id="team-crest" class="team-crest">BLR</div>
-          <div class="score-stack">
-            <span id="score-team-name" class="team-name-line">Bengaluru Blasters</span>
-            <div class="score-line tabular">
-              <span id="score-value" class="score-value">0/0</span>
-              <span id="score-overs" class="score-overs">(0.0 ov)</span>
+      <!-- Symmetrical Team vs Team Scoreboard -->
+      <div class="gs-duel-grid" aria-live="polite">
+        <div id="duel-blr-card" class="gs-team-block gs-team-left is-batting">
+          <div class="gs-team-identity">
+            <div class="gs-crest-circle blr">BLR</div>
+            <div>
+              <div class="gs-team-name">Bengaluru</div>
+              <div id="duel-blr-flag" class="gs-team-flag">Batting</div>
             </div>
+          </div>
+          <div class="gs-score-col tabular">
+            <div id="duel-blr-score" class="gs-score-big">0/0</div>
+            <div id="duel-blr-overs" class="gs-overs">(0.0 ov)</div>
           </div>
         </div>
 
-        <div class="metrics-strip tabular">
-          <div class="metric-box accent">
-            <span class="lbl">Run Rate</span>
-            <span id="score-rr" class="val">0.00</span>
+        <div class="gs-duel-center">
+          <div class="gs-vs-pill">Inn <span id="score-inn">1</span> / 2</div>
+          <div id="chase-bar" class="gs-equation" hidden></div>
+          <div class="gs-rates tabular">
+            <span class="gs-rate-chip accent">CRR <strong id="score-rr">0.00</strong></span>
+            <span id="rrr-box" class="gs-rate-chip" hidden>RRR <strong id="score-rrr">0.00</strong></span>
           </div>
-          <div id="rrr-box" class="metric-box" hidden>
-            <span class="lbl">Req Rate</span>
-            <span id="score-rrr" class="val">0.00</span>
+        </div>
+
+        <div id="duel-mum-card" class="gs-team-block gs-team-right">
+          <div class="gs-score-col tabular">
+            <div id="duel-mum-score" class="gs-score-big muted">Yet to bat</div>
+            <div id="duel-mum-overs" class="gs-overs">&nbsp;</div>
           </div>
-          <div class="metric-box">
-            <span class="lbl">Innings</span>
-            <span class="val"><span id="score-inn">1</span> / 2</span>
+          <div class="gs-team-identity">
+            <div class="gs-align-right">
+              <div class="gs-team-name">Mumbai</div>
+              <div id="duel-mum-flag" class="gs-team-flag">Bowling</div>
+            </div>
+            <div class="gs-crest-circle mum">MUM</div>
           </div>
         </div>
       </div>
 
-      <div id="chase-bar" class="chase-bar" hidden></div>
       <div id="moment-banner" class="moment-banner" role="status" aria-live="polite" hidden></div>
 
       <!-- Win Probability Proportion Bar -->
       <div class="winprob-wrap" aria-label="Estimated win probability from live match state">
         <div class="winprob-labels tabular">
-          <span class="blr">Bengaluru Blasters <strong id="wp-blr-pct">50%</strong></span>
-          <span>Match situation</span>
-          <span class="mum"><strong id="wp-mum-pct">50%</strong> Mumbai Titans</span>
+          <span class="blr">Bengaluru <strong id="wp-blr-pct">50%</strong></span>
+          <span>Win probability</span>
+          <span class="mum"><strong id="wp-mum-pct">50%</strong> Mumbai</span>
         </div>
         <div class="winprob-track">
           <div id="wp-blr-bar" class="winprob-blr" style="width:50%;"></div>
@@ -136,10 +152,10 @@
         </div>
       </div>
 
-      <!-- Active Crease (Striker, Non-Striker, Bowler) -->
-      <div id="crease-bar" class="crease-bar" aria-label="Current batters and bowler" hidden></div>
+      <!-- Google Sports Compact Live Batter & Bowler Mini-Table -->
+      <div id="crease-bar" class="gs-crease-wrap" aria-label="Current batters and bowler" hidden></div>
 
-      <!-- Recent Deliveries -->
+      <!-- Recent Deliveries Strip -->
       <div class="hero-footer" aria-label="Recent deliveries">
         <span class="strip-label">Recent balls</span>
         <div id="recent-balls" style="display:flex;gap:8px;align-items:center;">
@@ -175,8 +191,8 @@
         <div class="stage-tabs" role="tablist" aria-label="Match centre views">
           <button type="button" class="stage-tab active" data-stage-tab="feed" role="tab" aria-selected="true">Commentary</button>
           <button type="button" class="stage-tab" data-stage-tab="scorecard" role="tab" aria-selected="false">Scorecard</button>
-          <button type="button" class="stage-tab" data-stage-tab="graphs" role="tab" aria-selected="false">Graphs</button>
-          <button type="button" class="stage-tab" data-stage-tab="xi" role="tab" aria-selected="false">Playing XI</button>
+          <button type="button" class="stage-tab" data-stage-tab="graphs" role="tab" aria-selected="false">Stats</button>
+          <button type="button" class="stage-tab" data-stage-tab="xi" role="tab" aria-selected="false">Lineups</button>
         </div>
 
         <section id="pane-feed" class="stage-pane" aria-label="Ball-by-ball commentary">
@@ -495,6 +511,6 @@
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="/static/app.js?v=12"></script>
+  <script type="module" src="/static/app.js?v=13"></script>
 </body>
 </html>

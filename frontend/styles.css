@@ -1352,3 +1352,401 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
   .platform-nav-inner { padding: 0 12px; }
   .search-input { max-width: none; }
 }
+
+/* =========================================================================
+   v13 Google Sports Match Hub Layout (Emerald & Ivory palette preserved)
+   Symmetrical duel header · 2-row carousel · pill nav · compact crease table
+   ========================================================================= */
+
+.platform-nav-inner {
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.gs-series-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--forest);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.gs-trophy-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 0 3px var(--mint);
+}
+.gs-nav-pills {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.gs-nav-pills::-webkit-scrollbar { display: none; }
+
+/* Google Sports 2-Row Stacked Match Carousel Cards */
+.gs-match-card {
+  flex: 0 0 auto;
+  width: 244px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.gs-match-card:hover {
+  border-color: #b7dec7;
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-1px);
+  background: var(--surface);
+}
+.gs-match-card.active {
+  border-color: var(--emerald);
+  box-shadow: inset 3px 0 0 var(--emerald), var(--shadow-sm);
+}
+.gs-mc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--sage);
+}
+.gs-mc-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.gs-mc-meta.live { color: var(--emerald); font-weight: 700; }
+.gs-mc-meta.final { color: var(--forest); }
+.gs-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--emerald);
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+.gs-mc-format { color: var(--sage); font-weight: 500; }
+.gs-mc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--forest);
+}
+.gs-mc-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.gs-mc-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: var(--mint);
+  color: var(--emerald);
+}
+.gs-mc-code.mum {
+  background: #f6efe4;
+  color: #7c4a10;
+}
+.gs-mc-score {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--forest);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.gs-mc-foot {
+  font-size: 11px;
+  color: var(--sage);
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Google Sports Symmetrical Matchup Hero Card */
+.gs-hero {
+  border-radius: 16px;
+  padding: 20px 24px;
+}
+.gs-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.gs-kicker-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.gs-match-kicker {
+  font-weight: 600;
+  color: var(--forest);
+}
+.gs-sep { color: var(--border-strong); }
+.gs-submeta { color: var(--sage); font-weight: 500; }
+
+.gs-duel-grid {
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 240px) 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.gs-team-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.gs-team-block.is-batting {
+  background: #f3faf6;
+  border-color: #b7dec7;
+}
+.gs-team-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.gs-align-right { text-align: right; }
+.gs-crest-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 1px solid #b7dec7;
+  background: var(--mint);
+  color: var(--emerald);
+}
+.gs-crest-circle.mum {
+  background: #f6efe4;
+  color: #7c4a10;
+  border-color: #e4d2b4;
+}
+.gs-team-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--forest);
+  line-height: 1.2;
+}
+.gs-team-flag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sage);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+.gs-team-block.is-batting .gs-team-flag {
+  color: var(--emerald);
+}
+.gs-score-col {
+  text-align: right;
+  flex-shrink: 0;
+}
+.gs-team-right .gs-score-col {
+  text-align: left;
+}
+.gs-score-big {
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--forest);
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 8px;
+}
+.gs-score-big.muted {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--sage);
+  letter-spacing: 0;
+}
+.gs-overs {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sage);
+  margin-top: 2px;
+}
+
+.gs-duel-center {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.gs-vs-pill {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  color: var(--sage);
+}
+.gs-equation {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--emerald);
+  line-height: 1.3;
+}
+.gs-rates {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.gs-rate-chip {
+  font-size: 11px;
+  color: var(--sage);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+}
+.gs-rate-chip strong { color: var(--forest); }
+.gs-rate-chip.accent {
+  background: var(--mint);
+  border-color: #b7dec7;
+  color: var(--emerald);
+}
+.gs-rate-chip.accent strong { color: var(--emerald); }
+
+/* Google Sports Compact Live Crease Mini-Table */
+.gs-crease-wrap {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 12px;
+}
+.gs-crease-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow-x: auto;
+  background: var(--surface);
+}
+.gs-crease-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.gs-crease-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sage);
+  padding: 7px 10px;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--border);
+}
+.gs-crease-table td {
+  padding: 8px 10px;
+  color: var(--forest);
+  border-bottom: 1px solid var(--border);
+}
+.gs-crease-table tr:last-child td { border-bottom: none; }
+.gs-crease-table tr.on-strike td { background: #f3faf6; }
+.gs-crease-table th.num, .gs-crease-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Google Sports Fixtures Group Heading */
+.gs-fixture-group-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sage);
+  margin-top: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.gs-fixture-group-head:first-child { margin-top: 0; }
+
+/* Mobile & Tablet Responsive Rules for Google Sports Duel Header */
+@media (max-width: 960px) {
+  .gs-duel-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .gs-team-right {
+    flex-direction: row-reverse;
+  }
+  .gs-team-right .gs-team-identity {
+    flex-direction: row-reverse;
+  }
+  .gs-team-right .gs-align-right {
+    text-align: left;
+  }
+  .gs-team-right .gs-score-col {
+    text-align: right;
+  }
+  .gs-crease-wrap {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .gs-series-id { display: none; }
+  .gs-hero { padding: 16px; }
+  .gs-match-card { width: 224px; }
+  .gs-score-big { font-size: 26px; }
+}

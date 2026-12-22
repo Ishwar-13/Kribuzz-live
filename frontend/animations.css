@@ -17,7 +17,8 @@
   0% { background-color: #ddf1e5; transform: translate3d(0, 2px, 0); }
   100% { background-color: transparent; transform: translate3d(0, 0, 0); }
 }
-.score-value.score-updated {
+.score-value.score-updated,
+.gs-score-big.score-updated {
   animation: scoreMintHighlight 420ms ease-out;
 }
 

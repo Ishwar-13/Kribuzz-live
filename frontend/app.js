@@ -226,24 +226,42 @@ function renderMatchStrip() {
   const strip = $("match-strip");
   const fixtures = state.platform?.fixtures || [];
   if (!fixtures.length) return;
-  // Show Live + first Upcoming + first Past Result cleanly in the Match Centre strip
-  const live = fixtures.find((f) => f.status === "live");
-  const up = fixtures.find((f) => f.status === "upcoming");
-  const past = fixtures.find((f) => f.status === "past");
-  const pick = [live, up, past].filter(Boolean);
-  strip.innerHTML = pick
+  const order = { live: 0, upcoming: 1, past: 2 };
+  const sorted = [...fixtures].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+  const sc = state.scorecard;
+
+  strip.innerHTML = sorted
     .map((f) => {
       const isLive = f.status === "live";
-      const badgeCls = isLive ? "live" : "upcoming";
-      const badgeText = isLive ? "Live" : f.status === "upcoming" ? "Upcoming" : "Result";
-      const sub = isLive ? f.summary : f.status === "upcoming" ? f.date_label : (f.score_a ? `${f.team_a} ${f.score_a} vs ${f.team_b} ${f.score_b}` : f.date_label);
+      const badgeCls = isLive ? "live" : f.status === "past" ? "final" : "upcoming";
+      const metaLabel = isLive ? "LIVE" : f.status === "past" ? "FINAL" : f.date_label;
+      let scoreA = f.score_a || "";
+      let scoreB = f.score_b || "";
+      let summary = f.summary;
+
+      if (isLive && sc) {
+        scoreA = sc.innings_1 ? `${sc.innings_1.runs}/${sc.innings_1.wickets} (${sc.innings_1.overs})` : "";
+        scoreB = sc.innings_2 ? `${sc.innings_2.runs}/${sc.innings_2.wickets} (${sc.innings_2.overs})` : "—";
+        summary = sc.result || (sc.current_score?.target != null
+          ? `Need ${sc.current_score.runs_needed} in ${sc.current_score.balls_remaining}b`
+          : `Inn ${sc.current_innings} · CRR ${Number(sc.current_score?.run_rate || 0).toFixed(2)}`);
+      }
+
       return `
-        <button type="button" class="match-card-mini ${isLive ? "active" : ""}" data-jump-fixture="${escapeHtml(f.status)}" style="text-align:left;cursor:pointer;">
-          <div>
-            <div class="teams">${escapeHtml(f.team_a)} vs ${escapeHtml(f.team_b)}</div>
-            <div class="sub tabular">${escapeHtml(sub)}</div>
+        <button type="button" class="gs-match-card ${isLive ? "active" : ""}" data-jump-fixture="${escapeHtml(f.status)}">
+          <div class="gs-mc-top">
+            <span class="gs-mc-meta ${badgeCls}">${isLive ? '<span class="gs-live-dot" aria-hidden="true"></span>' : ""}${escapeHtml(metaLabel)}</span>
+            <span class="gs-mc-format">${escapeHtml(f.format || "T20")}</span>
           </div>
-          <span class="status-badge ${badgeCls}">${badgeText}</span>
+          <div class="gs-mc-row">
+            <span class="gs-mc-team"><span class="gs-mc-code ${f.team_a === "MUM" ? "mum" : ""}">${escapeHtml(f.team_a)}</span>${escapeHtml(f.team_a_name)}</span>
+            <span class="gs-mc-score tabular">${escapeHtml(scoreA || "—")}</span>
+          </div>
+          <div class="gs-mc-row">
+            <span class="gs-mc-team"><span class="gs-mc-code ${f.team_b === "MUM" ? "mum" : ""}">${escapeHtml(f.team_b)}</span>${escapeHtml(f.team_b_name)}</span>
+            <span class="gs-mc-score tabular">${escapeHtml(scoreB || "—")}</span>
+          </div>
+          <div class="gs-mc-foot">${escapeHtml(summary)}</div>
         </button>`;
     })
     .join("");
@@ -279,6 +297,42 @@ function setPlatformPage(page) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function fixtureCardHtml(f) {
+  const badgeText = f.status === "live" ? "Live" : f.status === "upcoming" ? "Upcoming" : "Final";
+  const badgeCls = f.status === "live" ? "live" : "upcoming";
+  const sc = state.scorecard;
+  let scoreA = f.score_a || "—";
+  let scoreB = f.score_b || "—";
+  let summary = f.summary;
+  if (f.status === "live" && sc) {
+    scoreA = sc.innings_1 ? `${sc.innings_1.runs}/${sc.innings_1.wickets} (${sc.innings_1.overs})` : "—";
+    scoreB = sc.innings_2 ? `${sc.innings_2.runs}/${sc.innings_2.wickets} (${sc.innings_2.overs})` : "Yet to bat";
+    summary = sc.result || (sc.current_score?.target != null ? `Target ${sc.current_score.target} · Need ${sc.current_score.runs_needed} from ${sc.current_score.balls_remaining}b` : `Live · CRR ${Number(sc.current_score?.run_rate || 0).toFixed(2)}`);
+  }
+  return `
+    <article class="fixture-card ${f.status === "live" ? "is-live" : ""}">
+      <div class="fixture-meta">
+        <span>${escapeHtml(f.series)} · ${escapeHtml(f.format)}</span>
+        <span class="status-badge ${badgeCls}">${badgeText}</span>
+      </div>
+      <div>
+        <div class="fixture-team-row">
+          <span class="fixture-team-left"><span class="fixture-code">${escapeHtml(f.team_a)}</span><span>${escapeHtml(f.team_a_name)}</span></span>
+          <span class="tabular">${escapeHtml(scoreA)}</span>
+        </div>
+        <div class="fixture-team-row" style="margin-top:8px;">
+          <span class="fixture-team-left"><span class="fixture-code">${escapeHtml(f.team_b)}</span><span>${escapeHtml(f.team_b_name)}</span></span>
+          <span class="tabular">${escapeHtml(scoreB)}</span>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--sage);">${escapeHtml(f.venue)} · ${escapeHtml(f.date_label)}</div>
+      <div class="fixture-summary">
+        <span>${f.status === "live" ? `<strong>${escapeHtml(summary)}</strong>` : escapeHtml(summary)}</span>
+        ${f.status === "live" ? `<button type="button" class="btn-sm btn-primary" data-open-live="1">Open Centre</button>` : ""}
+      </div>
+    </article>`;
+}
+
 function renderFixtures() {
   const grid = $("fixtures-grid");
   const all = state.platform?.fixtures || [];
@@ -292,34 +346,22 @@ function renderFixtures() {
     grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No matches match your current filter.</div>';
     return;
   }
-  grid.innerHTML = filtered
-    .map((f) => {
-      const badgeText = f.status === "live" ? "Live" : f.status === "upcoming" ? "Upcoming" : "Result";
-      const badgeCls = f.status === "live" ? "live" : "upcoming";
-      return `
-        <article class="fixture-card ${f.status === "live" ? "is-live" : ""}">
-          <div class="fixture-meta">
-            <span>${escapeHtml(f.series)} · ${escapeHtml(f.format)}</span>
-            <span class="status-badge ${badgeCls}">${badgeText}</span>
-          </div>
-          <div>
-            <div class="fixture-team-row">
-              <span class="fixture-team-left"><span class="fixture-code">${escapeHtml(f.team_a)}</span><span>${escapeHtml(f.team_a_name)}</span></span>
-              <span class="tabular">${escapeHtml(f.score_a || "—")}</span>
-            </div>
-            <div class="fixture-team-row" style="margin-top:8px;">
-              <span class="fixture-team-left"><span class="fixture-code">${escapeHtml(f.team_b)}</span><span>${escapeHtml(f.team_b_name)}</span></span>
-              <span class="tabular">${escapeHtml(f.score_b || "—")}</span>
-            </div>
-          </div>
-          <div style="font-size:12px;color:var(--sage);">${escapeHtml(f.venue)} · ${escapeHtml(f.date_label)}</div>
-          <div class="fixture-summary">
-            <span>${f.status === "live" ? `<strong>${escapeHtml(f.summary)}</strong>` : escapeHtml(f.summary)}</span>
-            ${f.status === "live" ? `<button type="button" class="btn-sm btn-primary" data-open-live="1">Open Centre</button>` : ""}
-          </div>
-        </article>`;
-    })
-    .join("");
+  if (state.fixtureFilter === "all" && !q) {
+    const groups = [
+      ["live", "Live Now"],
+      ["upcoming", "Upcoming"],
+      ["past", "Recent Results"],
+    ];
+    grid.innerHTML = groups
+      .map(([st, label]) => {
+        const items = filtered.filter((f) => f.status === st);
+        if (!items.length) return "";
+        return `<div class="gs-fixture-group-head">${label} <span class="chip">${items.length}</span></div>${items.map(fixtureCardHtml).join("")}`;
+      })
+      .join("");
+  } else {
+    grid.innerHTML = filtered.map(fixtureCardHtml).join("");
+  }
   grid.querySelectorAll("[data-open-live]").forEach((btn) => btn.addEventListener("click", () => setPlatformPage("centre")));
 }
 
@@ -439,32 +481,49 @@ function renderScoreboard(sc) {
   if (!sc) return;
   $("match-title").textContent = sc.title || "Bengaluru Blasters vs Mumbai Titans";
   const cur = sc.current_score;
-  const isMum = cur.team === "MUM";
+  const inn1 = sc.innings_1;
+  const inn2 = sc.innings_2;
+  const isInn2 = sc.current_innings === 2 && Boolean(inn2);
 
-  const crest = $("team-crest");
-  crest.textContent = cur.team;
-  crest.className = `team-crest ${isMum ? "mum" : ""}`;
-  $("score-team-name").textContent = cur.team_name || cur.team;
+  // Symmetrical Google Sports dual-team header
+  const blrScoreEl = $("duel-blr-score");
+  const blrOversEl = $("duel-blr-overs");
+  const mumScoreEl = $("duel-mum-score");
+  const mumOversEl = $("duel-mum-overs");
 
-  // Spec: animate ONLY the changed score value (~400ms highlight)
-  const scoreEl = $("score-value");
-  const nextKey = `${cur.runs}/${cur.wickets}`;
-  scoreEl.textContent = nextKey;
+  const blrTxt = inn1 ? `${inn1.runs}/${inn1.wickets}` : "0/0";
+  const blrOvTxt = inn1 ? `(${inn1.overs} ov)` : "(0.0 ov)";
+  const mumTxt = inn2 ? `${inn2.runs}/${inn2.wickets}` : "Yet to bat";
+  const mumOvTxt = inn2 ? `(${inn2.overs} ov)` : "";
+
+  blrScoreEl.textContent = blrTxt;
+  blrOversEl.textContent = blrOvTxt;
+  blrScoreEl.classList.toggle("muted", Boolean(isInn2 && !sc.result));
+  mumScoreEl.textContent = mumTxt;
+  mumOversEl.innerHTML = mumOvTxt ? escapeHtml(mumOvTxt) : "&nbsp;";
+  mumScoreEl.classList.toggle("muted", !inn2);
+
+  $("duel-blr-card").classList.toggle("is-batting", !isInn2 && !sc.result);
+  $("duel-mum-card").classList.toggle("is-batting", isInn2 && !sc.result);
+  $("duel-blr-flag").textContent = sc.result ? "1st Inn" : (!isInn2 ? "Batting" : "Bowling");
+  $("duel-mum-flag").textContent = sc.result ? "2nd Inn" : (isInn2 ? "Batting" : "Bowling");
+
+  const nextKey = `${cur.team}:${cur.runs}/${cur.wickets}`;
   if (state.lastScoreKey && state.lastScoreKey !== nextKey) {
-    scoreEl.classList.remove("score-updated");
-    void scoreEl.offsetWidth;
-    scoreEl.classList.add("score-updated");
+    const activeEl = cur.team === "MUM" ? mumScoreEl : blrScoreEl;
+    activeEl.classList.remove("score-updated");
+    void activeEl.offsetWidth;
+    activeEl.classList.add("score-updated");
   }
   state.lastScoreKey = nextKey;
 
-  $("score-overs").textContent = `(${cur.overs} ov)`;
   $("score-rr").textContent = Number(cur.run_rate).toFixed(2);
   $("score-inn").textContent = sc.current_innings;
   $("seq-badge").textContent = `seq #${state.lastSeq}`;
 
   const statusBadge = $("match-status-badge");
   if (sc.result) {
-    statusBadge.textContent = "Completed";
+    statusBadge.textContent = "Final";
     statusBadge.className = "status-badge upcoming";
   } else {
     statusBadge.textContent = "Live";
@@ -481,10 +540,11 @@ function renderScoreboard(sc) {
     rrrBox.hidden = false;
     $("score-rrr").textContent = cur.required_rate != null ? Number(cur.required_rate).toFixed(2) : "—";
     chaseBar.hidden = false;
-    chaseBar.textContent = `Target ${cur.target} · Need ${cur.runs_needed} runs from ${cur.balls_remaining} balls`;
+    chaseBar.textContent = `Target ${cur.target} · Need ${cur.runs_needed} from ${cur.balls_remaining}b`;
   } else {
     rrrBox.hidden = true;
-    chaseBar.hidden = true;
+    chaseBar.hidden = false;
+    chaseBar.textContent = `${cur.team_name || "Bengaluru Blasters"} batting first`;
   }
 
   const wp = computeWinProbability(sc);
@@ -493,35 +553,40 @@ function renderScoreboard(sc) {
   $("wp-blr-bar").style.width = `${wp.blr}%`;
   $("wp-mum-bar").style.width = `${wp.mum}%`;
 
-  const activeInn = sc.current_innings === 2 && sc.innings_2 ? sc.innings_2 : sc.innings_1;
+  // Google Sports compact 2-part active crease mini-table
+  const activeInn = isInn2 ? inn2 : inn1;
   const creaseBar = $("crease-bar");
-  const tiles = [];
-  if (activeInn?.striker) {
-    const s = activeInn.striker;
-    tiles.push(`
-      <div class="crease-tile striker">
-        <div><span class="crease-role">Striker *</span><span class="crease-name">${escapeHtml(s.name)}</span></div>
-        <span class="crease-stat tabular">${s.runs} (${s.balls}) · SR ${Number(s.strike_rate).toFixed(0)}</span>
-      </div>`);
+  const batters = [activeInn?.striker && { ...activeInn.striker, onStrike: true }, activeInn?.non_striker && { ...activeInn.non_striker, onStrike: false }].filter(Boolean);
+  const bowler = activeInn?.current_bowler;
+  if (!batters.length && !bowler) {
+    creaseBar.hidden = true;
+  } else {
+    creaseBar.hidden = false;
+    creaseBar.innerHTML = `
+      <div class="gs-crease-table-wrap">
+        <table class="gs-crease-table">
+          <thead>
+            <tr><th>Batter</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr>
+          </thead>
+          <tbody>
+            ${batters.map((b) => `<tr class="${b.onStrike ? "on-strike" : ""}"><td><strong>${escapeHtml(b.name)}${b.onStrike ? "*" : ""}</strong></td><td class="num"><strong>${b.runs}</strong></td><td class="num">${b.balls}</td><td class="num">${b.fours ?? 0}</td><td class="num">${b.sixes ?? 0}</td><td class="num">${Number(b.strike_rate).toFixed(1)}</td></tr>`).join("") || '<tr><td colspan="6" style="color:var(--sage);">Waiting for batters…</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+      <div class="gs-crease-table-wrap">
+        <table class="gs-crease-table">
+          <thead>
+            <tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr>
+          </thead>
+          <tbody>
+            ${bowler ? `<tr><td><strong>${escapeHtml(bowler.name)}</strong></td><td class="num">${escapeHtml(bowler.overs)}</td><td class="num">${bowler.runs}</td><td class="num"><strong>${bowler.wickets}</strong></td><td class="num">${Number(bowler.economy).toFixed(2)}</td></tr>` : '<tr><td colspan="5" style="color:var(--sage);">Waiting for bowler…</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
   }
-  if (activeInn?.non_striker) {
-    const ns = activeInn.non_striker;
-    tiles.push(`
-      <div class="crease-tile">
-        <div><span class="crease-role">Non-Striker</span><span class="crease-name">${escapeHtml(ns.name)}</span></div>
-        <span class="crease-stat tabular">${ns.runs} (${ns.balls})</span>
-      </div>`);
-  }
-  if (activeInn?.current_bowler) {
-    const bw = activeInn.current_bowler;
-    tiles.push(`
-      <div class="crease-tile">
-        <div><span class="crease-role">Bowler</span><span class="crease-name">${escapeHtml(bw.name)}</span></div>
-        <span class="crease-stat tabular">${bw.wickets}/${bw.runs} (${escapeHtml(bw.overs)})</span>
-      </div>`);
-  }
-  creaseBar.hidden = !tiles.length;
-  if (tiles.length) creaseBar.innerHTML = tiles.join("");
+
+  // Keep Google Sports match carousel synced with live DB score
+  renderMatchStrip();
 
   const recent = activeInn?.recent_balls || [];
   const strip = $("recent-balls");
@@ -596,6 +661,10 @@ function renderScorecardTable() {
     ? inn.fall_of_wickets.map((w) => `${w.wicket}-${w.score} (${escapeHtml(w.batter)}, ${escapeHtml(w.overs)} ov)`).join(" · ")
     : "No wickets fallen";
 
+  const battedSet = new Set(inn.batters.map((b) => b.name));
+  const squadKey = inn.batting_team === "MUM" ? "MUM" : "BLR";
+  const didNotBat = (SQUADS[squadKey]?.players || []).map(([n]) => n).filter((n) => !battedSet.has(n));
+
   $("scorecard-body").innerHTML = `
     <div class="section-label">${escapeHtml(inn.batting_team_name)} Innings · ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)} ov)</div>
     <div class="table-scroll">
@@ -608,6 +677,7 @@ function renderScorecardTable() {
       <strong>Extras:</strong> ${inn.extras} (wd ${inn.extras_breakdown.wide}, nb ${inn.extras_breakdown["no-ball"]}, b ${inn.extras_breakdown.bye}, lb ${inn.extras_breakdown["leg-bye"]})
       · <strong>Total:</strong> ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)} ov, RR ${Number(inn.run_rate).toFixed(2)})
     </div>
+    ${didNotBat.length ? `<div style="font-size:12px;color:var(--sage);margin-top:8px;"><strong>Did not bat:</strong> ${didNotBat.map(escapeHtml).join(", ")}</div>` : ""}
     <div class="section-label">Bowling · ${escapeHtml(inn.bowling_team_name)}</div>
     <div class="table-scroll">
       <table class="data-table">
