@@ -74,7 +74,7 @@ export const TRANSLATIONS = {
     setAccount: "Account",
     setPrefs: "Match Prefs",
     setAlerts: "Alerts & Voice",
-    setData: "Display & Data",
+    setData: "Appearance",
     languageLabel: "App Language",
     languageSub: "Choose from English and all 22 official Indian languages",
     favTeamLabel: "Favorite team",

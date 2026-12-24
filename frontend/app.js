@@ -4,7 +4,7 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=20";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=21";
 
 const MATCH_ID = "demo";
 const SNAPSHOT_KEY = "krikbuzz_scorecard_snapshot_v1";
@@ -20,8 +20,10 @@ const DEFAULT_PREFS = {
   boundaryBanners: true,
   overToasts: true,
   voiceRate: 1.0,
+  textSize: "md",
   compactTables: false,
-  reduceMotion: false,
+  smoothAnimations: true,
+  dataSaver: false,
 };
 
 const SQUADS = {
@@ -116,7 +118,10 @@ function applyLanguage(code) {
 
 function applyPrefs() {
   document.body.classList.toggle("compact-tables", Boolean(state.prefs.compactTables));
-  document.body.classList.toggle("reduce-motion", Boolean(state.prefs.reduceMotion));
+  document.body.classList.toggle("reduce-motion", state.prefs.smoothAnimations === false);
+  document.body.classList.remove("text-sm", "text-lg");
+  if (state.prefs.textSize === "sm") document.body.classList.add("text-sm");
+  else if (state.prefs.textSize === "lg") document.body.classList.add("text-lg");
   applyLanguage(state.prefs.language || "en");
   if ($("pref-fav-team")) $("pref-fav-team").value = state.prefs.favTeam || "";
   if ($("pref-landing-tab")) $("pref-landing-tab").value = state.prefs.landingTab || "centre";
@@ -124,8 +129,10 @@ function applyPrefs() {
   if ($("pref-boundary-banners")) $("pref-boundary-banners").checked = state.prefs.boundaryBanners !== false;
   if ($("pref-over-toasts")) $("pref-over-toasts").checked = state.prefs.overToasts !== false;
   if ($("pref-voice-rate")) $("pref-voice-rate").value = String(state.prefs.voiceRate || 1.0);
+  if ($("pref-text-size")) $("pref-text-size").value = state.prefs.textSize || "md";
   if ($("pref-compact-tables")) $("pref-compact-tables").checked = Boolean(state.prefs.compactTables);
-  if ($("pref-reduce-motion")) $("pref-reduce-motion").checked = Boolean(state.prefs.reduceMotion);
+  if ($("pref-smooth-animations")) $("pref-smooth-animations").checked = state.prefs.smoothAnimations !== false;
+  if ($("pref-data-saver")) $("pref-data-saver").checked = Boolean(state.prefs.dataSaver);
   if ($("pref-wicket-alerts")) $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled);
 }
 
@@ -139,7 +146,6 @@ function setSettingsTab(tab) {
     const pane = $(`set-pane-${id}`);
     if (pane) pane.hidden = id !== tab;
   });
-  if (tab === "data") renderSettingsDataTiles();
 }
 
 function renderSettingsAccount() {
@@ -160,20 +166,9 @@ function renderSettingsAccount() {
   $("profile-name-input").value = state.user.name;
 }
 
-function renderSettingsDataTiles() {
-  const box = $("settings-data-tiles");
-  if (!box) return;
-  box.innerHTML = `
-    <div class="telemetry-tile"><span class="k">Connection</span><span class="v">${escapeHtml($("conn-label").textContent)}</span></div>
-    <div class="telemetry-tile"><span class="k">Live Seq</span><span class="v">#${escapeHtml(state.lastSeq)}</span></div>
-    <div class="telemetry-tile"><span class="k">Balls Loaded</span><span class="v">${state.balls.length}</span></div>
-    <div class="telemetry-tile"><span class="k">Favorite Team</span><span class="v">${escapeHtml(state.prefs.favTeam || "None")}</span></div>`;
-}
-
 function openSettingsModal(tab = "account") {
   applyPrefs();
   renderSettingsAccount();
-  renderSettingsDataTiles();
   hideInline($("profile-msg"));
   hideInline($("pw-msg"));
   setSettingsTab(tab);
@@ -1604,27 +1599,19 @@ function wireEvents() {
   $("pref-boundary-banners").addEventListener("change", (e) => { state.prefs.boundaryBanners = e.target.checked; savePrefs(); });
   $("pref-over-toasts").addEventListener("change", (e) => { state.prefs.overToasts = e.target.checked; savePrefs(); });
   $("pref-voice-rate").addEventListener("change", (e) => { state.prefs.voiceRate = Number(e.target.value); savePrefs(); toast(`Voice readout speed set to ${e.target.value}×.`); });
+  $("pref-text-size").addEventListener("change", (e) => { state.prefs.textSize = e.target.value; savePrefs(); toast(`Text size updated.`); });
   $("pref-compact-tables").addEventListener("change", (e) => { state.prefs.compactTables = e.target.checked; savePrefs(); });
-  $("pref-reduce-motion").addEventListener("change", (e) => { state.prefs.reduceMotion = e.target.checked; savePrefs(); });
+  $("pref-smooth-animations").addEventListener("change", (e) => { state.prefs.smoothAnimations = e.target.checked; savePrefs(); });
+  $("pref-data-saver").addEventListener("change", (e) => { state.prefs.dataSaver = e.target.checked; savePrefs(); toast(e.target.checked ? "Data saver turned on." : "Data saver turned off."); });
   $("pref-wicket-alerts").addEventListener("change", () => { $("push-btn").click(); setTimeout(() => { $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled); }, 250); });
 
-  $("settings-clear-cache-btn").addEventListener("click", async () => {
-    localStorage.removeItem(SNAPSHOT_KEY);
-    if ("caches" in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-    }
-    renderSettingsDataTiles();
-    toast("Offline cache cleared.");
-  });
   $("settings-reset-prefs-btn").addEventListener("click", () => {
     state.prefs = { ...DEFAULT_PREFS };
     savePrefs();
     renderMatchStrip();
     renderFeed();
     if (!$("page-table").hidden) renderPointsTable();
-    renderSettingsDataTiles();
-    toast("Preferences reset to defaults.");
+    toast("Your preferences have been reset.");
   });
 
   $("auth-open-btn").addEventListener("click", () => openAuthModal("login"));
@@ -1835,7 +1822,7 @@ function wireEvents() {
   window.addEventListener("offline", () => { $("offline-banner").hidden = false; setConnStatus("offline", "Offline"); });
   window.addEventListener("online", () => { $("offline-banner").hidden = true; connectWS(); refreshMatchDetail(); });
   setInterval(() => { if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send("ping"); }, 25000);
-  setInterval(loadMatches, 15000);
+  setInterval(() => { if (!state.prefs.dataSaver) loadMatches(); }, 15000);
 }
 
 async function validateSessionOnBoot() {

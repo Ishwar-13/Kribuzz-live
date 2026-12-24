@@ -3062,7 +3062,12 @@ input:focus {
 .gs-match-card.is-fav { border-color: #167a55; }
 .fav-star { color: #d97706; font-size: 12px; margin-left: 4px; }
 
-/* Compact Table Density & Reduce Motion modes */
+/* Compact Table Density, Text Size & Smooth Animations modes */
+body.text-sm { font-size: 14px; }
+body.text-lg { font-size: 16.5px; }
+body.text-lg .feed-commentary { font-size: 15.5px; line-height: 1.65; }
+body.text-lg .data-table { font-size: 15px; }
+body.text-sm .feed-commentary { font-size: 13px; }
 body.compact-tables .data-table td,
 body.compact-tables .data-table th {
   padding: 6px 6px;

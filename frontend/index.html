@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20" />
-  <link rel="stylesheet" href="/static/animations.css?v=20" />
+  <link rel="stylesheet" href="/static/styles.css?v=21" />
+  <link rel="stylesheet" href="/static/animations.css?v=21" />
 </head>
 
 <body>
@@ -55,10 +55,12 @@
         <button id="reviewer-open-btn" class="btn-sm" type="button" title="API contract, live telemetry & OpenAPI docs" data-i18n="apiGuide">
           API Guide
         </button>
-        <button id="settings-open-btn" class="btn-sm btn-ghost" type="button" title="Account & preferences settings" aria-label="Open settings">
+        <button id="settings-open-btn" class="btn-sm btn-ghost" type="button" title="Account & preferences settings"
+          aria-label="Open settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
           <span class="hide-narrow" data-i18n="settings">Settings</span>
         </button>
@@ -608,7 +610,8 @@
   </div>
 
   <!-- User Account & App Settings Modal -->
-  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title"
+    hidden>
     <div class="modal modal-wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <h2 id="settings-modal-title" style="margin:0;" data-i18n="settingsTitle">Settings</h2>
@@ -619,14 +622,15 @@
         <button type="button" class="settings-tab active" data-set-tab="account" role="tab" aria-selected="true" data-i18n="setAccount">Account</button>
         <button type="button" class="settings-tab" data-set-tab="prefs" role="tab" aria-selected="false" data-i18n="setPrefs">Match Prefs</button>
         <button type="button" class="settings-tab" data-set-tab="alerts" role="tab" aria-selected="false" data-i18n="setAlerts">Alerts &amp; Voice</button>
-        <button type="button" class="settings-tab" data-set-tab="data" role="tab" aria-selected="false" data-i18n="setData">Display &amp; Data</button>
+        <button type="button" class="settings-tab" data-set-tab="data" role="tab" aria-selected="false" data-i18n="setData">Appearance</button>
       </div>
 
       <!-- Tab 1: Account -->
       <section id="set-pane-account" class="settings-pane">
         <div id="settings-guest-box" class="settings-card">
           <div style="font-size:15px;font-weight:600;color:var(--forest);">Not signed in</div>
-          <p style="margin:4px 0 12px;font-size:13px;color:var(--sage);">Sign in to manage your profile, change your password, make over predictions, and join moderated fan chat.</p>
+          <p style="margin:4px 0 12px;font-size:13px;color:var(--sage);">Sign in to manage your profile, change your
+            password, make over predictions, and join moderated fan chat.</p>
           <button id="settings-signin-btn" type="button" class="btn-primary">Sign in / Create account</button>
         </div>
 
@@ -638,7 +642,8 @@
                 <strong id="settings-user-name" style="font-size:16px;color:var(--forest);">User</strong>
                 <span id="settings-user-role" class="chip accent">fan</span>
               </div>
-              <div id="settings-user-email" style="font-size:13px;color:var(--sage);word-break:break-all;">user@example.com</div>
+              <div id="settings-user-email" style="font-size:13px;color:var(--sage);word-break:break-all;">
+                user@example.com</div>
             </div>
             <button id="settings-logout-btn" type="button" class="btn-sm btn-danger">Log out</button>
           </div>
@@ -659,15 +664,18 @@
             <div class="settings-card-title">Change Password</div>
             <div class="field">
               <label for="pw-current">Current password</label>
-              <input id="pw-current" type="password" autocomplete="current-password" placeholder="Enter current password" required />
+              <input id="pw-current" type="password" autocomplete="current-password"
+                placeholder="Enter current password" required />
             </div>
             <div class="field">
               <label for="pw-new">New password</label>
-              <input id="pw-new" type="password" autocomplete="new-password" placeholder="At least 6 characters" required />
+              <input id="pw-new" type="password" autocomplete="new-password" placeholder="At least 6 characters"
+                required />
             </div>
             <div class="field" style="margin-bottom:10px;">
               <label for="pw-confirm">Confirm new password</label>
-              <input id="pw-confirm" type="password" autocomplete="new-password" placeholder="Re-enter new password" required />
+              <input id="pw-confirm" type="password" autocomplete="new-password" placeholder="Re-enter new password"
+                required />
             </div>
             <button id="pw-save-btn" type="submit" class="btn-soft btn-sm">Update password</button>
             <div id="pw-msg" class="inline-msg" hidden></div>
@@ -776,40 +784,55 @@
         </div>
       </section>
 
-      <!-- Tab 4: Display & Data -->
+      <!-- Tab 4: Appearance & Comfort (pure user settings, no developer jargon) -->
       <section id="set-pane-data" class="settings-pane" hidden>
         <div class="settings-card">
-          <div class="settings-card-title">Accessibility &amp; Display</div>
+          <div class="settings-card-title">Reading &amp; Display</div>
+          <div class="settings-row">
+            <div>
+              <strong>Text size</strong>
+              <span>Adjust font size for easier reading on phone or laptop</span>
+            </div>
+            <select id="pref-text-size" class="settings-select" aria-label="Text size">
+              <option value="sm">Small</option>
+              <option value="md" selected>Medium (Default)</option>
+              <option value="lg">Large</option>
+            </select>
+          </div>
           <label class="settings-row toggle-row">
             <div>
-              <strong>Compact table rows</strong>
-              <span>Tighter padding for Points Table, Scorecard &amp; Player stats</span>
+              <strong>Compact scorecards</strong>
+              <span>Show more rows on screen in Points Table &amp; Scorecard</span>
             </div>
             <input id="pref-compact-tables" type="checkbox" class="toggle-switch" />
           </label>
           <label class="settings-row toggle-row">
             <div>
-              <strong>Reduce motion</strong>
-              <span>Disable pulse, flash, and slide transitions</span>
+              <strong>Smooth animations</strong>
+              <span>Gentle highlights when scores, boundaries, or wickets update</span>
             </div>
-            <input id="pref-reduce-motion" type="checkbox" class="toggle-switch" />
+            <input id="pref-smooth-animations" type="checkbox" class="toggle-switch" checked />
+          </label>
+          <label class="settings-row toggle-row">
+            <div>
+              <strong>Data saver</strong>
+              <span>Use less mobile data by refreshing background stats less often</span>
+            </div>
+            <input id="pref-data-saver" type="checkbox" class="toggle-switch" />
           </label>
         </div>
 
         <div class="settings-card">
-          <div class="settings-card-title">Local Storage &amp; Sync</div>
-          <div id="settings-data-tiles" class="reviewer-grid" style="margin-bottom:12px;"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="settings-clear-cache-btn" type="button" class="btn-sm">Clear offline cache</button>
-            <button id="settings-reset-prefs-btn" type="button" class="btn-sm btn-danger">Reset preferences</button>
-          </div>
+          <div class="settings-card-title">About My Preferences</div>
+          <p style="margin:0 0 12px;font-size:13px;color:var(--sage);">Your language, favorite team, notifications, and reading preferences are saved automatically on this device.</p>
+          <button id="settings-reset-prefs-btn" type="button" class="btn-sm btn-danger">Reset my preferences</button>
         </div>
       </section>
     </div>
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="/static/app.js?v=20"></script>
+  <script type="module" src="/static/app.js?v=21"></script>
 </body>
 
 </html>
