@@ -4,7 +4,7 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=25";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=26";
 
 const tr = (key) => t(state?.prefs?.language || "en", key);
 
@@ -1505,9 +1505,6 @@ function wireEvents() {
 
   $("sc-inn1-btn").addEventListener("click", () => { state.selectedInnings = 1; renderScorecardTable(); });
   $("sc-inn2-btn").addEventListener("click", () => { if (!$("sc-inn2-btn").disabled) { state.selectedInnings = 2; renderScorecardTable(); } });
-
-  $("fill-fan-btn").addEventListener("click", () => { openAuthModal("login"); $("auth-email").value = "fan@krikbuzz.live"; $("auth-password").value = "Fan@Krikbuzz2026"; });
-  $("fill-admin-btn").addEventListener("click", () => { openAuthModal("login"); $("auth-email").value = "admin@krikbuzz.live"; $("auth-password").value = "Admin@Krikbuzz2026"; });
 
   $("reviewer-open-btn").addEventListener("click", async () => {
     $("reviewer-modal").hidden = false;
