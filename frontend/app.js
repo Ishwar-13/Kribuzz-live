@@ -4,7 +4,7 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=28";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=29";
 
 const tr = (key) => t(state?.prefs?.language || "en", key);
 
@@ -126,6 +126,13 @@ function applyPrefs() {
   if ($("pref-wicket-alerts")) $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled);
   if ($("pref-slide-msgs")) $("pref-slide-msgs").checked = state.prefs.slideMsgs !== false;
   if ($("pref-voice-comm")) $("pref-voice-comm").checked = Boolean(state.prefs.voiceComm);
+  const vBtn = $("voice-comm-btn");
+  if (vBtn) {
+    const on = Boolean(state.prefs.voiceComm);
+    vBtn.setAttribute("aria-pressed", String(on));
+    vBtn.classList.toggle("btn-active-on", on);
+    if ($("voice-comm-label")) $("voice-comm-label").textContent = on ? "Voice on" : "Voice";
+  }
 }
 
 function setSettingsTab(tab) {
@@ -1632,17 +1639,19 @@ function wireEvents() {
     if (!e.target.checked) $("toast-container").innerHTML = "";
     else toast("Slide messages turned on.", "info", 3000, true);
   });
-  $("pref-voice-comm").addEventListener("change", (e) => {
-    state.prefs.voiceComm = e.target.checked;
+  function toggleVoiceComm(nextState) {
+    state.prefs.voiceComm = nextState;
     savePrefs();
-    if (e.target.checked) {
+    if (nextState) {
       speakText("Voice commentary is now turned on.");
       toast("Voice commentary turned on.", "info", 3000, true);
     } else {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       toast("Voice commentary turned off.", "info", 2500, true);
     }
-  });
+  }
+  $("voice-comm-btn").addEventListener("click", () => toggleVoiceComm(!state.prefs.voiceComm));
+  $("pref-voice-comm").addEventListener("change", (e) => toggleVoiceComm(e.target.checked));
 
   $("auth-open-btn").addEventListener("click", () => openAuthModal("login"));
   $("auth-close-btn").addEventListener("click", closeAuthModal);
