@@ -11,8 +11,8 @@ Built for **India AI Open · Round 2 · Full Stack Developer (Build)**.
 | Metric | Measured Result | Requirement SLA |
 |---|---|---|
 | Concurrent WebSocket clients | `50 / 50` connected (`0` errors) | `50` clients |
-| Delivery completeness & order | Zero gaps / duplicates | Strict increasing `seq` |
-| Live fan-out latency (`p50` / `p95` / `max`) | **`138.3 ms` / `271.2 ms` / `274.7 ms`** | `< 1000 ms` |
+| Delivery completeness & order | `min=24, max=24` balls/client (`True`) | Strict increasing `seq` |
+| Live fan-out latency (`p50` / `p95` / `p99` / `max`) | **`108.4 ms` / `178.4 ms` / `256.0 ms` / `433.0 ms`** | `< 1000 ms` |
 | Redis Pub/Sub (**G1**) | `true` (managed Redis 8.2) | Optional bonus |
 | LLM Failover Chain | `["gemini", "openrouter"]` → deterministic fallback | Grounded, non-blocking |
 | Automated Test Suite | `19 passed` (`pytest -q`) | Contract + unit coverage |
