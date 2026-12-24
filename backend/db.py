@@ -213,6 +213,19 @@ class Database:
             (user_id,),
         )
 
+    def update_user_name(self, user_id: str, new_name: str) -> dict[str, Any] | None:
+        cleaned = new_name.strip()
+        with self.transaction() as conn:
+            conn.execute("UPDATE users SET name = ? WHERE id = ?", (cleaned, user_id))
+            row = conn.execute(
+                "SELECT id, email, name, role, created_at FROM users WHERE id = ?",
+                (user_id,),
+            ).fetchone()
+            return dict(row) if row is not None else None
+
+    def update_user_password(self, user_id: str, password_hash: str) -> None:
+        self.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+
     # --- Matches ---
 
     def ensure_demo_match(self, max_overs: int = 6) -> dict[str, Any]:

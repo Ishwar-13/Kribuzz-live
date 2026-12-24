@@ -51,6 +51,15 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class UpdateProfileRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)
+
+
 class PredictionRequest(BaseModel):
     innings: int = Field(ge=1, le=2)
     over: int = Field(ge=1, le=50)
@@ -235,6 +244,34 @@ def create_app(
     @app.get("/api/auth/me")
     async def me(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
         return {"user": _public_user(user)}
+
+    @app.patch("/api/auth/me")
+    async def update_me(
+        body: UpdateProfileRequest,
+        request: Request,
+        user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        name = body.name.strip()
+        if not name:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Name cannot be empty")
+        updated = request.app.state.db.update_user_name(user["id"], name)
+        if updated is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        token = create_access_token(updated)
+        return {"token": token, "user": _public_user(updated)}
+
+    @app.post("/api/auth/change-password")
+    async def change_password(
+        body: ChangePasswordRequest,
+        request: Request,
+        user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        db = request.app.state.db
+        full = db.get_user_by_email(user["email"])
+        if full is None or not verify_password(body.current_password, full["password_hash"]):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Current password is incorrect")
+        db.update_user_password(user["id"], hash_password(body.new_password))
+        return {"status": "ok", "message": "Password updated successfully"}
 
     # ------------------------------------------------------------------
     # Matches & Live Feed (M2)

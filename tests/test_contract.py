@@ -345,3 +345,33 @@ def test_ten_team_rotation_speed_control_and_detailed_commentary(client: TestCli
     r_rst2 = client.post("/api/matches/demo/simulate", json={"action": "reset"}, headers=admin_headers)
     assert r_rst2.status_code == 200
     assert (r_rst2.json()["team_a"], r_rst2.json()["team_b"]) == ("HYD", "JAI")
+
+
+def test_user_profile_update_and_change_password(client: TestClient):
+    fan = _signup(client, "settings@test.com", "OldPass123", "Karan")
+    headers = {"Authorization": f"Bearer {fan['token']}"}
+
+    # Update display name
+    r_upd = client.patch("/api/auth/me", json={"name": "Karan Sharma"}, headers=headers)
+    assert r_upd.status_code == 200
+    assert r_upd.json()["user"]["name"] == "Karan Sharma"
+    assert r_upd.json()["token"]
+
+    # Wrong current password rejected
+    r_bad = client.post(
+        "/api/auth/change-password",
+        json={"current_password": "WrongPassword", "new_password": "NewPass456"},
+        headers=headers,
+    )
+    assert r_bad.status_code == 401
+
+    # Valid password change succeeds and works for login
+    r_ok = client.post(
+        "/api/auth/change-password",
+        json={"current_password": "OldPass123", "new_password": "NewPass456"},
+        headers=headers,
+    )
+    assert r_ok.status_code == 200
+    r_login = client.post("/api/auth/login", json={"email": "settings@test.com", "password": "NewPass456"})
+    assert r_login.status_code == 200
+    assert r_login.json()["user"]["name"] == "Karan Sharma"

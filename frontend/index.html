@@ -1,19 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#167A55" />
-  <meta name="description" content="Krikbuzz Live — Emerald & Ivory cricket scoring and analytics match centre with real-time WebSocket updates, predictions, moderated chat, and grounded AI." />
+  <meta name="description"
+    content="Krikbuzz Live — Emerald & Ivory cricket scoring and analytics match centre with real-time WebSocket updates, predictions, moderated chat, and grounded AI." />
   <title>Krikbuzz Live — Cricket Match Centre</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=18" />
-  <link rel="stylesheet" href="/static/animations.css?v=18" />
+  <link rel="stylesheet" href="/static/styles.css?v=19" />
+  <link rel="stylesheet" href="/static/animations.css?v=19" />
 </head>
+
 <body>
   <a class="skip-link" href="#main-content">Skip to live scoreboard</a>
 
@@ -33,16 +36,31 @@
           <span class="dot" aria-hidden="true"></span>
           <span id="conn-label">Connecting</span>
         </span>
-        <button id="push-btn" class="btn-sm btn-ghost" type="button" aria-pressed="false" title="Wicket alert notifications">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <button id="push-btn" class="btn-sm btn-ghost" type="button" aria-pressed="false"
+          title="Wicket alert notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
           <span id="push-label" class="hide-narrow">Alerts</span>
         </button>
-        <button id="reconnect-demo-btn" class="btn-sm btn-ghost" type="button" title="Test WebSocket reconnect replay via since=seq">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <button id="reconnect-demo-btn" class="btn-sm btn-ghost" type="button"
+          title="Test WebSocket reconnect replay via since=seq">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+          </svg>
           <span class="hide-narrow">Replay test</span>
         </button>
         <button id="reviewer-open-btn" class="btn-sm" type="button" title="API contract, live telemetry & OpenAPI docs">
           API Guide
+        </button>
+        <button id="settings-open-btn" class="btn-sm btn-ghost" type="button" title="Account & preferences settings" aria-label="Open settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="hide-narrow">Settings</span>
         </button>
         <button id="auth-open-btn" class="btn-sm btn-primary" type="button">
           Sign in
@@ -55,7 +73,8 @@
   </header>
 
   <div id="offline-banner" class="offline-banner" role="alert" hidden>
-    Offline mode — displaying the last synced scorecard. Live updates will resume automatically when your connection returns.
+    Offline mode — displaying the last synced scorecard. Live updates will resume automatically when your connection
+    returns.
   </div>
 
   <!-- Google Sports Style Tournament Bar & Pill Navigation -->
@@ -66,11 +85,14 @@
         <span>Premier League 2026 · 10 Teams</span>
       </div>
       <div class="gs-nav-pills" role="tablist">
-        <button type="button" class="pnav-btn active" data-page="centre" role="tab" aria-selected="true">Match Centre</button>
+        <button type="button" class="pnav-btn active" data-page="centre" role="tab" aria-selected="true">Match
+          Centre</button>
         <button type="button" class="pnav-btn" data-page="fixtures" role="tab" aria-selected="false">Matches</button>
         <button type="button" class="pnav-btn" data-page="table" role="tab" aria-selected="false">Table</button>
-        <button type="button" class="pnav-btn" data-page="players" role="tab" aria-selected="false">Stats &amp; Players</button>
-        <button type="button" class="pnav-btn" data-page="teams" role="tab" aria-selected="false">Teams &amp; News</button>
+        <button type="button" class="pnav-btn" data-page="players" role="tab" aria-selected="false">Stats &amp;
+          Players</button>
+        <button type="button" class="pnav-btn" data-page="teams" role="tab" aria-selected="false">Teams &amp;
+          News</button>
       </div>
     </div>
   </nav>
@@ -78,92 +100,92 @@
   <main id="main-content" class="container">
     <!-- ==================== PAGE 1: MATCH CENTRE ==================== -->
     <div id="page-centre" class="page-view">
-    <!-- Google Sports 2-Row Match Carousel Strip -->
-    <div id="match-strip" class="match-strip" aria-label="All matches scoreboard strip"></div>
+      <!-- Google Sports 2-Row Match Carousel Strip -->
+      <div id="match-strip" class="match-strip" aria-label="All matches scoreboard strip"></div>
 
-    <!-- Google Sports Symmetrical Match Hub Hero Card -->
-    <section id="hero-card" class="hero-card gs-hero" aria-label="Live match summary">
-      <div class="gs-hero-top">
-        <div class="gs-kicker-left">
-          <span id="match-status-badge" class="status-badge live">Live</span>
-          <span id="match-title" class="gs-match-kicker">Loading live fixture…</span>
-          <span class="gs-sep" aria-hidden="true">·</span>
-          <span id="match-venue-meta" class="gs-submeta">T6 League · Always-live demo</span>
+      <!-- Google Sports Symmetrical Match Hub Hero Card -->
+      <section id="hero-card" class="hero-card gs-hero" aria-label="Live match summary">
+        <div class="gs-hero-top">
+          <div class="gs-kicker-left">
+            <span id="match-status-badge" class="status-badge live">Live</span>
+            <span id="match-title" class="gs-match-kicker">Loading live fixture…</span>
+            <span class="gs-sep" aria-hidden="true">·</span>
+            <span id="match-venue-meta" class="gs-submeta">T6 League · Always-live demo</span>
+          </div>
+          <div class="hero-meta tabular mono">
+            <span id="viewers-count">0 watching</span>
+            <span aria-hidden="true">·</span>
+            <span id="seq-badge">seq #0</span>
+          </div>
         </div>
-        <div class="hero-meta tabular mono">
-          <span id="viewers-count">0 watching</span>
-          <span aria-hidden="true">·</span>
-          <span id="seq-badge">seq #0</span>
-        </div>
-      </div>
 
-      <!-- Symmetrical Team vs Team Scoreboard (dynamic across all 10 teams) -->
-      <div class="gs-duel-grid" aria-live="polite">
-        <div id="duel-a-card" class="gs-team-block gs-team-left is-batting">
-          <div class="gs-team-identity">
-            <div id="duel-a-crest" class="gs-crest-circle">BLR</div>
-            <div>
-              <div id="duel-a-name" class="gs-team-name">Bengaluru</div>
-              <div id="duel-a-flag" class="gs-team-flag">Batting</div>
+        <!-- Symmetrical Team vs Team Scoreboard (dynamic across all 10 teams) -->
+        <div class="gs-duel-grid" aria-live="polite">
+          <div id="duel-a-card" class="gs-team-block gs-team-left is-batting">
+            <div class="gs-team-identity">
+              <div id="duel-a-crest" class="gs-crest-circle">BLR</div>
+              <div>
+                <div id="duel-a-name" class="gs-team-name">Bengaluru</div>
+                <div id="duel-a-flag" class="gs-team-flag">Batting</div>
+              </div>
+            </div>
+            <div class="gs-score-col tabular">
+              <div id="duel-a-score" class="gs-score-big">0/0</div>
+              <div id="duel-a-overs" class="gs-overs">(0.0 ov)</div>
             </div>
           </div>
-          <div class="gs-score-col tabular">
-            <div id="duel-a-score" class="gs-score-big">0/0</div>
-            <div id="duel-a-overs" class="gs-overs">(0.0 ov)</div>
-          </div>
-        </div>
 
-        <div class="gs-duel-center">
-          <div class="gs-vs-pill">Inn <span id="score-inn">1</span> / 2</div>
-          <div id="chase-bar" class="gs-equation" hidden></div>
-          <div class="gs-rates tabular">
-            <span class="gs-rate-chip accent">CRR <strong id="score-rr">0.00</strong></span>
-            <span id="rrr-box" class="gs-rate-chip" hidden>RRR <strong id="score-rrr">0.00</strong></span>
-          </div>
-        </div>
-
-        <div id="duel-b-card" class="gs-team-block gs-team-right">
-          <div class="gs-score-col tabular">
-            <div id="duel-b-score" class="gs-score-big muted">Yet to bat</div>
-            <div id="duel-b-overs" class="gs-overs">&nbsp;</div>
-          </div>
-          <div class="gs-team-identity">
-            <div class="gs-align-right">
-              <div id="duel-b-name" class="gs-team-name">Mumbai</div>
-              <div id="duel-b-flag" class="gs-team-flag">Bowling</div>
+          <div class="gs-duel-center">
+            <div class="gs-vs-pill">Inn <span id="score-inn">1</span> / 2</div>
+            <div id="chase-bar" class="gs-equation" hidden></div>
+            <div class="gs-rates tabular">
+              <span class="gs-rate-chip accent">CRR <strong id="score-rr">0.00</strong></span>
+              <span id="rrr-box" class="gs-rate-chip" hidden>RRR <strong id="score-rrr">0.00</strong></span>
             </div>
-            <div id="duel-b-crest" class="gs-crest-circle mum">MUM</div>
+          </div>
+
+          <div id="duel-b-card" class="gs-team-block gs-team-right">
+            <div class="gs-score-col tabular">
+              <div id="duel-b-score" class="gs-score-big muted">Yet to bat</div>
+              <div id="duel-b-overs" class="gs-overs">&nbsp;</div>
+            </div>
+            <div class="gs-team-identity">
+              <div class="gs-align-right">
+                <div id="duel-b-name" class="gs-team-name">Mumbai</div>
+                <div id="duel-b-flag" class="gs-team-flag">Bowling</div>
+              </div>
+              <div id="duel-b-crest" class="gs-crest-circle mum">MUM</div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div id="moment-banner" class="moment-banner" role="status" aria-live="polite" hidden></div>
+        <div id="moment-banner" class="moment-banner" role="status" aria-live="polite" hidden></div>
 
-      <!-- Win Probability Proportion Bar -->
-      <div class="winprob-wrap" aria-label="Estimated win probability from live match state">
-        <div class="winprob-labels tabular">
-          <span class="blr"><span id="wp-a-name">Bengaluru</span> <strong id="wp-a-pct">50%</strong></span>
-          <span>Win probability</span>
-          <span class="mum"><strong id="wp-b-pct">50%</strong> <span id="wp-b-name">Mumbai</span></span>
+        <!-- Win Probability Proportion Bar -->
+        <div class="winprob-wrap" aria-label="Estimated win probability from live match state">
+          <div class="winprob-labels tabular">
+            <span class="blr"><span id="wp-a-name">Bengaluru</span> <strong id="wp-a-pct">50%</strong></span>
+            <span>Win probability</span>
+            <span class="mum"><strong id="wp-b-pct">50%</strong> <span id="wp-b-name">Mumbai</span></span>
+          </div>
+          <div class="winprob-track">
+            <div id="wp-a-bar" class="winprob-blr" style="width:50%;"></div>
+            <div id="wp-b-bar" class="winprob-mum" style="width:50%;"></div>
+          </div>
         </div>
-        <div class="winprob-track">
-          <div id="wp-a-bar" class="winprob-blr" style="width:50%;"></div>
-          <div id="wp-b-bar" class="winprob-mum" style="width:50%;"></div>
-        </div>
-      </div>
 
-      <!-- Google Sports Compact Live Batter & Bowler Mini-Table -->
-      <div id="crease-bar" class="gs-crease-wrap" aria-label="Current batters and bowler" hidden></div>
+        <!-- Google Sports Compact Live Batter & Bowler Mini-Table -->
+        <div id="crease-bar" class="gs-crease-wrap" aria-label="Current batters and bowler" hidden></div>
 
-      <!-- Recent Deliveries Strip -->
-      <div class="hero-footer" aria-label="Recent deliveries">
-        <span class="strip-label">Recent balls</span>
-        <div id="recent-balls" style="display:flex;gap:8px;align-items:center;">
-          <span class="empty-state" style="padding:0;">Waiting for the first delivery…</span>
+        <!-- Recent Deliveries Strip -->
+        <div class="hero-footer" aria-label="Recent deliveries">
+          <span class="strip-label">Recent balls</span>
+          <div id="recent-balls" style="display:flex;gap:8px;align-items:center;">
+            <span class="empty-state" style="padding:0;">Waiting for the first delivery…</span>
+          </div>
+          <span id="user-badge-chip" class="chip" style="margin-left:auto;" hidden></span>
         </div>
-        <span id="user-badge-chip" class="chip" style="margin-left:auto;" hidden></span>
-      </div>
-    </section>
+      </section>
 
     <!-- Separated Scorer / Admin Workspace (Section 13 — visible only to admin role) -->
     <section id="admin-bar" class="admin-bar" aria-label="Scorer and admin controls" hidden>
@@ -184,22 +206,26 @@
       <button type="button" class="btn-sm btn-ghost" data-sim="reset" title="Rotate to the next matchup across all 10 teams">Next Match</button>
     </section>
 
-    <!-- AI Innings Summary (G2) -->
-    <section id="summary-banner" class="summary-banner" aria-label="AI innings summary" hidden>
-      <h3 id="summary-title">Innings Summary</h3>
-      <ul id="summary-list"></ul>
-    </section>
+      <!-- AI Innings Summary (G2) -->
+      <section id="summary-banner" class="summary-banner" aria-label="AI innings summary" hidden>
+        <h3 id="summary-title">Innings Summary</h3>
+        <ul id="summary-list"></ul>
+      </section>
 
-    <!-- Two-Column Match Centre -->
-    <div class="stage-grid">
-      <!-- Left Main Stage: Commentary | Scorecard | Graphs | Playing XI -->
-      <div class="stage-card" id="main-stage">
-        <div class="stage-tabs" role="tablist" aria-label="Match centre views">
-          <button type="button" class="stage-tab active" data-stage-tab="feed" role="tab" aria-selected="true">Commentary</button>
-          <button type="button" class="stage-tab" data-stage-tab="scorecard" role="tab" aria-selected="false">Scorecard</button>
-          <button type="button" class="stage-tab" data-stage-tab="graphs" role="tab" aria-selected="false">Stats</button>
-          <button type="button" class="stage-tab" data-stage-tab="xi" role="tab" aria-selected="false">Lineups</button>
-        </div>
+      <!-- Two-Column Match Centre -->
+      <div class="stage-grid">
+        <!-- Left Main Stage: Commentary | Scorecard | Graphs | Playing XI -->
+        <div class="stage-card" id="main-stage">
+          <div class="stage-tabs" role="tablist" aria-label="Match centre views">
+            <button type="button" class="stage-tab active" data-stage-tab="feed" role="tab"
+              aria-selected="true">Commentary</button>
+            <button type="button" class="stage-tab" data-stage-tab="scorecard" role="tab"
+              aria-selected="false">Scorecard</button>
+            <button type="button" class="stage-tab" data-stage-tab="graphs" role="tab"
+              aria-selected="false">Stats</button>
+            <button type="button" class="stage-tab" data-stage-tab="xi" role="tab"
+              aria-selected="false">Lineups</button>
+          </div>
 
         <section id="pane-feed" class="stage-pane" aria-label="Ball-by-ball commentary">
           <div class="pane-head">
@@ -214,110 +240,126 @@
           </div>
         </section>
 
-        <section id="pane-scorecard" class="stage-pane" aria-label="Match scorecard" hidden>
-          <div class="pane-head">
-            <h2>Scorecard</h2>
-            <div style="display:flex;gap:6px;">
-              <button id="sc-inn1-btn" class="btn-sm btn-soft" type="button">Innings 1</button>
-              <button id="sc-inn2-btn" class="btn-sm" type="button" disabled>Innings 2</button>
+          <section id="pane-scorecard" class="stage-pane" aria-label="Match scorecard" hidden>
+            <div class="pane-head">
+              <h2>Scorecard</h2>
+              <div style="display:flex;gap:6px;">
+                <button id="sc-inn1-btn" class="btn-sm btn-soft" type="button">Innings 1</button>
+                <button id="sc-inn2-btn" class="btn-sm" type="button" disabled>Innings 2</button>
+              </div>
             </div>
-          </div>
-          <div id="scorecard-body">
-            <div class="empty-state">Scorecard populates automatically as balls are bowled.</div>
-          </div>
-        </section>
+            <div id="scorecard-body">
+              <div class="empty-state">Scorecard populates automatically as balls are bowled.</div>
+            </div>
+          </section>
 
-        <section id="pane-graphs" class="stage-pane" aria-label="Match visualizations" hidden>
-          <div class="pane-head">
-            <h2>Match Graphs &amp; Breakdown</h2>
-            <span class="chip">Verified live data</span>
-          </div>
-          <div id="graphs-body">
-            <div class="empty-state">Charts appear after the first completed over.</div>
-          </div>
-        </section>
+          <section id="pane-graphs" class="stage-pane" aria-label="Match visualizations" hidden>
+            <div class="pane-head">
+              <h2>Match Graphs &amp; Breakdown</h2>
+              <span class="chip">Verified live data</span>
+            </div>
+            <div id="graphs-body">
+              <div class="empty-state">Charts appear after the first completed over.</div>
+            </div>
+          </section>
 
-        <section id="pane-xi" class="stage-pane" aria-label="Playing XI squads" hidden>
-          <div class="pane-head">
-            <h2>Confirmed Squads</h2>
-            <span class="chip">11 vs 11</span>
-          </div>
-          <div id="xi-body" class="xi-grid"></div>
-        </section>
-      </div>
-
-      <!-- Right Rail: Predict | Fan Chat | Ask AI -->
-      <div class="stage-card" id="rail-stage">
-        <div class="stage-tabs" role="tablist" aria-label="Interactive match features">
-          <button type="button" class="stage-tab active" data-rail-tab="predict" role="tab" aria-selected="true">Predict</button>
-          <button type="button" class="stage-tab" data-rail-tab="chat" role="tab" aria-selected="false">Fan Chat</button>
-          <button type="button" class="stage-tab" data-rail-tab="ask" role="tab" aria-selected="false">Ask AI</button>
+          <section id="pane-xi" class="stage-pane" aria-label="Playing XI squads" hidden>
+            <div class="pane-head">
+              <h2>Confirmed Squads</h2>
+              <span class="chip">11 vs 11</span>
+            </div>
+            <div id="xi-body" class="xi-grid"></div>
+          </section>
         </div>
 
-        <section id="pane-predict" class="stage-pane" aria-label="Over predictions and leaderboard">
-          <div class="pane-head">
-            <h2>Predict Next Over</h2>
-            <span class="chip accent">+10 exact · +3 close</span>
+        <!-- Right Rail: Predict | Fan Chat | Ask AI -->
+        <div class="stage-card" id="rail-stage">
+          <div class="stage-tabs" role="tablist" aria-label="Interactive match features">
+            <button type="button" class="stage-tab active" data-rail-tab="predict" role="tab"
+              aria-selected="true">Predict</button>
+            <button type="button" class="stage-tab" data-rail-tab="chat" role="tab" aria-selected="false">Fan
+              Chat</button>
+            <button type="button" class="stage-tab" data-rail-tab="ask" role="tab" aria-selected="false">Ask AI</button>
           </div>
-          <div class="pred-target">
-            <span>Open for prediction</span>
-            <strong id="pred-next-label" class="tabular">Inn 1 · Over 1</strong>
-          </div>
-          <div class="bucket-grid" role="group" aria-label="Runs bucket">
-            <button type="button" class="bucket-btn" data-bucket="0-5"><span class="b-title tabular">0–5</span><span class="b-sub">Tight</span></button>
-            <button type="button" class="bucket-btn" data-bucket="6-10"><span class="b-title tabular">6–10</span><span class="b-sub">Steady</span></button>
-            <button type="button" class="bucket-btn" data-bucket="11+"><span class="b-title tabular">11+</span><span class="b-sub">Big over</span></button>
-          </div>
-          <button id="pred-submit-btn" type="button" class="btn-primary" style="width:100%;" disabled>Lock prediction</button>
-          <div id="pred-msg" class="inline-msg" hidden></div>
-          <div id="my-preds" class="pred-list"></div>
-          <div class="section-label">Leaderboard</div>
-          <div id="leaderboard-body"><div class="empty-state">No predictions scored yet.</div></div>
-        </section>
 
-        <section id="pane-chat" class="stage-pane" aria-label="Moderated fan chat" hidden>
-          <div class="pane-head">
-            <h2>Fan Chat</h2>
-            <span class="chip">5/10s · AI moderated</span>
-          </div>
-          <div id="chat-list" class="chat-list" role="log" aria-live="polite">
-            <div class="empty-state">No messages yet. Start the conversation!</div>
-          </div>
-          <form id="chat-form" class="input-row" novalidate>
-            <label for="chat-input" class="sr-only">Chat message</label>
-            <input id="chat-input" type="text" maxlength="300" placeholder="Sign in to join fan chat…" autocomplete="off" />
-            <button id="chat-send-btn" type="submit" class="btn-primary">Send</button>
-          </form>
-          <div id="chat-msg" class="inline-msg" hidden></div>
-        </section>
+          <section id="pane-predict" class="stage-pane" aria-label="Over predictions and leaderboard">
+            <div class="pane-head">
+              <h2>Predict Next Over</h2>
+              <span class="chip accent">+10 exact · +3 close</span>
+            </div>
+            <div class="pred-target">
+              <span>Open for prediction</span>
+              <strong id="pred-next-label" class="tabular">Inn 1 · Over 1</strong>
+            </div>
+            <div class="bucket-grid" role="group" aria-label="Runs bucket">
+              <button type="button" class="bucket-btn" data-bucket="0-5"><span class="b-title tabular">0–5</span><span
+                  class="b-sub">Tight</span></button>
+              <button type="button" class="bucket-btn" data-bucket="6-10"><span class="b-title tabular">6–10</span><span
+                  class="b-sub">Steady</span></button>
+              <button type="button" class="bucket-btn" data-bucket="11+"><span class="b-title tabular">11+</span><span
+                  class="b-sub">Big over</span></button>
+            </div>
+            <button id="pred-submit-btn" type="button" class="btn-primary" style="width:100%;" disabled>Lock
+              prediction</button>
+            <div id="pred-msg" class="inline-msg" hidden></div>
+            <div id="my-preds" class="pred-list"></div>
+            <div class="section-label">Leaderboard</div>
+            <div id="leaderboard-body">
+              <div class="empty-state">No predictions scored yet.</div>
+            </div>
+          </section>
 
-        <section id="pane-ask" class="stage-pane" aria-label="Ask the match AI assistant" hidden>
-          <div class="pane-head">
-            <h2>Ask the Match</h2>
-            <span class="chip accent">DB-grounded AI</span>
-          </div>
-          <div class="ask-chips" aria-label="Suggested questions">
-            <button type="button" class="ask-chip" data-q="Who is the top scorer?">Top scorer</button>
-            <button type="button" class="ask-chip" data-q="Who is the best bowler?">Best bowler</button>
-            <button type="button" class="ask-chip" data-q="What happened in the last 6 balls?">Last 6 balls</button>
-            <button type="button" class="ask-chip" data-q="How many runs in over 1?">Over 1</button>
-            <button type="button" class="ask-chip" data-q="What is the weather tomorrow?">Out-of-scope test</button>
-          </div>
-          <div id="ask-history" class="ask-history" aria-live="polite">
-            <div class="empty-state">Ask any match question — answers use verified database facts only and refuse unknown topics.</div>
-          </div>
-          <form id="ask-form" class="input-row" novalidate>
-            <label for="ask-input" class="sr-only">Question about the match</label>
-            <input id="ask-input" type="text" maxlength="400" placeholder="Ask about score, batters, overs…" autocomplete="off" />
-            <button id="voice-btn" type="button" class="mic-btn" aria-label="Ask using voice input" title="Voice input (Web Speech API)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-            </button>
-            <button id="ask-send-btn" type="submit" class="btn-primary">Ask</button>
-          </form>
-          <div id="ask-msg" class="inline-msg" hidden></div>
-        </section>
+          <section id="pane-chat" class="stage-pane" aria-label="Moderated fan chat" hidden>
+            <div class="pane-head">
+              <h2>Fan Chat</h2>
+              <span class="chip">5/10s · AI moderated</span>
+            </div>
+            <div id="chat-list" class="chat-list" role="log" aria-live="polite">
+              <div class="empty-state">No messages yet. Start the conversation!</div>
+            </div>
+            <form id="chat-form" class="input-row" novalidate>
+              <label for="chat-input" class="sr-only">Chat message</label>
+              <input id="chat-input" type="text" maxlength="300" placeholder="Sign in to join fan chat…"
+                autocomplete="off" />
+              <button id="chat-send-btn" type="submit" class="btn-primary">Send</button>
+            </form>
+            <div id="chat-msg" class="inline-msg" hidden></div>
+          </section>
+
+          <section id="pane-ask" class="stage-pane" aria-label="Ask the match AI assistant" hidden>
+            <div class="pane-head">
+              <h2>Ask the Match</h2>
+              <span class="chip accent">DB-grounded AI</span>
+            </div>
+            <div class="ask-chips" aria-label="Suggested questions">
+              <button type="button" class="ask-chip" data-q="Who is the top scorer?">Top scorer</button>
+              <button type="button" class="ask-chip" data-q="Who is the best bowler?">Best bowler</button>
+              <button type="button" class="ask-chip" data-q="What happened in the last 6 balls?">Last 6 balls</button>
+              <button type="button" class="ask-chip" data-q="How many runs in over 1?">Over 1</button>
+              <button type="button" class="ask-chip" data-q="What is the weather tomorrow?">Out-of-scope test</button>
+            </div>
+            <div id="ask-history" class="ask-history" aria-live="polite">
+              <div class="empty-state">Ask any match question — answers use verified database facts only and refuse
+                unknown topics.</div>
+            </div>
+            <form id="ask-form" class="input-row" novalidate>
+              <label for="ask-input" class="sr-only">Question about the match</label>
+              <input id="ask-input" type="text" maxlength="400" placeholder="Ask about score, batters, overs…"
+                autocomplete="off" />
+              <button id="voice-btn" type="button" class="mic-btn" aria-label="Ask using voice input"
+                title="Voice input (Web Speech API)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="23" />
+                </svg>
+              </button>
+              <button id="ask-send-btn" type="submit" class="btn-primary">Ask</button>
+            </form>
+            <div id="ask-msg" class="inline-msg" hidden></div>
+          </section>
+        </div>
       </div>
-    </div>
     </div><!-- /page-centre -->
 
     <!-- ==================== PAGE 2: LIVE, UPCOMING & PAST ==================== -->
@@ -337,7 +379,8 @@
           <button type="button" class="filter-pill" data-fixture-filter="playoffs">Playoffs</button>
           <button type="button" class="filter-pill" data-fixture-filter="past">Past Results</button>
         </div>
-        <input id="fixture-search" class="search-input" type="text" placeholder="Search team, venue or series…" aria-label="Search fixtures" />
+        <input id="fixture-search" class="search-input" type="text" placeholder="Search team, venue or series…"
+          aria-label="Search fixtures" />
       </div>
       <div id="fixtures-grid" class="fixtures-grid"></div>
     </section>
@@ -362,7 +405,9 @@
         <div class="stage-pane">
           <div id="points-table-body" class="table-scroll"></div>
           <div style="font-size:12px;color:var(--sage);margin-top:12px;">
-            <span class="q-dot"></span><strong>Top 4</strong> advance to Playoffs: <strong>#1 &amp; #2</strong> → Qualifier 1 · <strong>#3 &amp; #4</strong> → Eliminator · <strong>W</strong> = 2 pts · <strong>T</strong> = 1 pt.
+            <span class="q-dot"></span><strong>Top 4</strong> advance to Playoffs: <strong>#1 &amp; #2</strong> →
+            Qualifier 1 · <strong>#3 &amp; #4</strong> → Eliminator · <strong>W</strong> = 2 pts · <strong>T</strong> =
+            1 pt.
           </div>
         </div>
       </div>
@@ -411,7 +456,8 @@
               <div id="player-team-pills" class="filter-pills" role="group" aria-label="Filter players by team">
                 <button type="button" class="filter-pill active" data-player-team="ALL">All</button>
               </div>
-              <input id="player-search" class="search-input" type="text" placeholder="Search player or role…" aria-label="Search players" />
+              <input id="player-search" class="search-input" type="text" placeholder="Search player or role…"
+                aria-label="Search players" />
             </div>
           </div>
           <div id="players-table-body" class="table-scroll"></div>
@@ -436,7 +482,8 @@
 
   <footer class="site-footer" role="contentinfo">
     <div class="site-footer-inner">
-      <div><strong>Krikbuzz Live</strong> · Emerald &amp; Ivory Match Centre · Real-time WebSocket &amp; Grounded AI</div>
+      <div><strong>Krikbuzz Live</strong> · Emerald &amp; Ivory Match Centre · Real-time WebSocket &amp; Grounded AI
+      </div>
       <div class="footer-links">
         <a href="/docs" target="_blank" rel="noopener">API Docs</a>
         <a href="/api/health" target="_blank" rel="noopener">Health</a>
@@ -448,23 +495,40 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="Match sections">
     <button type="button" class="active" data-nav="feed">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
       <span>Feed</span>
     </button>
     <button type="button" data-nav="scorecard">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <line x1="3" y1="9" x2="21" y2="9" />
+        <line x1="9" y1="21" x2="9" y2="9" />
+      </svg>
       <span>Scorecard</span>
     </button>
     <button type="button" data-nav="graphs">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <line x1="18" y1="20" x2="18" y2="10" />
+        <line x1="12" y1="20" x2="12" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="14" />
+      </svg>
       <span>Graphs</span>
     </button>
     <button type="button" data-nav="predict">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 8v4l3 3" />
+      </svg>
       <span>Predict</span>
     </button>
     <button type="button" data-nav="ask">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
       <span>Ask AI</span>
     </button>
   </nav>
@@ -491,7 +555,8 @@
         </div>
         <div class="field">
           <label for="auth-password">Password</label>
-          <input id="auth-password" type="password" placeholder="At least 6 characters" autocomplete="current-password" required />
+          <input id="auth-password" type="password" placeholder="At least 6 characters" autocomplete="current-password"
+            required />
         </div>
         <button id="auth-submit-btn" type="submit" class="btn-primary" style="width:100%;">Log in</button>
         <div id="auth-error" class="inline-msg error" hidden></div>
@@ -508,7 +573,8 @@
   </div>
 
   <!-- Reviewer API Guide & Live Telemetry Modal -->
-  <div id="reviewer-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reviewer-modal-title" hidden>
+  <div id="reviewer-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reviewer-modal-title"
+    hidden>
     <div class="modal modal-wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <h2 id="reviewer-modal-title" style="margin:0;">API Guide &amp; Live Telemetry</h2>
@@ -520,14 +586,21 @@
       <div class="section-label">Required Contract Endpoints</div>
       <div class="contract-list">
         <div class="contract-row"><span class="method">GET</span><span>/api/health</span></div>
-        <div class="contract-row"><span class="method">POST</span><span>/api/auth/signup · /api/auth/login (Bearer JWT)</span></div>
-        <div class="contract-row"><span class="method">GET</span><span>/api/matches · /api/matches/:id/balls?since=&lt;seq&gt;</span></div>
-        <div class="contract-row"><span class="method ws">WS</span><span>/ws?matchId=&lt;id&gt;&amp;since=&lt;seq&gt; (replay buffer + live)</span></div>
-        <div class="contract-row"><span class="method">POST</span><span>/api/matches/:id/predictions (0-5 | 6-10 | 11+)</span></div>
+        <div class="contract-row"><span class="method">POST</span><span>/api/auth/signup · /api/auth/login (Bearer
+            JWT)</span></div>
+        <div class="contract-row"><span class="method">GET</span><span>/api/matches ·
+            /api/matches/:id/balls?since=&lt;seq&gt;</span></div>
+        <div class="contract-row"><span class="method ws">WS</span><span>/ws?matchId=&lt;id&gt;&amp;since=&lt;seq&gt;
+            (replay buffer + live)</span></div>
+        <div class="contract-row"><span class="method">POST</span><span>/api/matches/:id/predictions (0-5 | 6-10 |
+            11+)</span></div>
         <div class="contract-row"><span class="method">GET</span><span>/api/matches/:id/leaderboard</span></div>
-        <div class="contract-row"><span class="method">POST</span><span>/api/matches/:id/chat (5/10s → 429; abuse → 422)</span></div>
-        <div class="contract-row"><span class="method">POST</span><span>/api/matches/:id/ask (grounded DB Q&amp;A)</span></div>
-        <div class="contract-row"><span class="method">POST</span><span>/api/matches/:id/simulate (admin only)</span></div>
+        <div class="contract-row"><span class="method">POST</span><span>/api/matches/:id/chat (5/10s → 429; abuse →
+            422)</span></div>
+        <div class="contract-row"><span class="method">POST</span><span>/api/matches/:id/ask (grounded DB
+            Q&amp;A)</span></div>
+        <div class="contract-row"><span class="method">POST</span><span>/api/matches/:id/simulate (admin only)</span>
+        </div>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
         <a href="/docs" target="_blank" rel="noopener" class="btn btn-sm btn-soft">Open Swagger Docs</a>
@@ -536,7 +609,199 @@
     </div>
   </div>
 
+  <!-- User Account & App Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
+    <div class="modal modal-wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 id="settings-modal-title" style="margin:0;">Settings</h2>
+        <button id="settings-close-btn" type="button" class="btn-sm btn-ghost">Close</button>
+      </div>
+
+      <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" class="settings-tab active" data-set-tab="account" role="tab" aria-selected="true">Account</button>
+        <button type="button" class="settings-tab" data-set-tab="prefs" role="tab" aria-selected="false">Match Prefs</button>
+        <button type="button" class="settings-tab" data-set-tab="alerts" role="tab" aria-selected="false">Alerts &amp; Voice</button>
+        <button type="button" class="settings-tab" data-set-tab="data" role="tab" aria-selected="false">Display &amp; Data</button>
+      </div>
+
+      <!-- Tab 1: Account -->
+      <section id="set-pane-account" class="settings-pane">
+        <div id="settings-guest-box" class="settings-card">
+          <div style="font-size:15px;font-weight:600;color:var(--forest);">Not signed in</div>
+          <p style="margin:4px 0 12px;font-size:13px;color:var(--sage);">Sign in to manage your profile, change your password, make over predictions, and join moderated fan chat.</p>
+          <button id="settings-signin-btn" type="button" class="btn-primary">Sign in / Create account</button>
+        </div>
+
+        <div id="settings-user-box" hidden>
+          <div class="settings-profile-head">
+            <div id="settings-avatar" class="settings-avatar">U</div>
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong id="settings-user-name" style="font-size:16px;color:var(--forest);">User</strong>
+                <span id="settings-user-role" class="chip accent">fan</span>
+              </div>
+              <div id="settings-user-email" style="font-size:13px;color:var(--sage);word-break:break-all;">user@example.com</div>
+            </div>
+            <button id="settings-logout-btn" type="button" class="btn-sm btn-danger">Log out</button>
+          </div>
+
+          <form id="profile-form" class="settings-card" novalidate>
+            <div class="settings-card-title">Profile Details</div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="profile-name-input">Display name</label>
+              <div class="input-row">
+                <input id="profile-name-input" type="text" maxlength="80" placeholder="Your display name" required />
+                <button id="profile-save-btn" type="submit" class="btn-primary btn-sm">Save</button>
+              </div>
+            </div>
+            <div id="profile-msg" class="inline-msg" hidden></div>
+          </form>
+
+          <form id="password-form" class="settings-card" novalidate>
+            <div class="settings-card-title">Change Password</div>
+            <div class="field">
+              <label for="pw-current">Current password</label>
+              <input id="pw-current" type="password" autocomplete="current-password" placeholder="Enter current password" required />
+            </div>
+            <div class="field">
+              <label for="pw-new">New password</label>
+              <input id="pw-new" type="password" autocomplete="new-password" placeholder="At least 6 characters" required />
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <label for="pw-confirm">Confirm new password</label>
+              <input id="pw-confirm" type="password" autocomplete="new-password" placeholder="Re-enter new password" required />
+            </div>
+            <button id="pw-save-btn" type="submit" class="btn-soft btn-sm">Update password</button>
+            <div id="pw-msg" class="inline-msg" hidden></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Tab 2: Match Preferences -->
+      <section id="set-pane-prefs" class="settings-pane" hidden>
+        <div class="settings-card">
+          <div class="settings-card-title">Personalization</div>
+          <div class="settings-row">
+            <div>
+              <strong>Favorite team</strong>
+              <span>Highlighted in the Points Table &amp; live carousel strip</span>
+            </div>
+            <select id="pref-fav-team" class="settings-select" aria-label="Favorite team">
+              <option value="">None</option>
+              <option value="BLR">BLR · Bengaluru Blasters</option>
+              <option value="MUM">MUM · Mumbai Titans</option>
+              <option value="CHN">CHN · Chennai Super Strikers</option>
+              <option value="KOL">KOL · Kolkata Royal Riders</option>
+              <option value="HYD">HYD · Hyderabad Chargers</option>
+              <option value="DEL">DEL · Delhi Capital Hawks</option>
+              <option value="JAI">JAI · Jaipur Royal Warriors</option>
+              <option value="AHM">AHM · Ahmedabad Titans</option>
+              <option value="LKN">LKN · Lucknow Super Nawabs</option>
+              <option value="CHD">CHD · Chandigarh Kings</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div>
+              <strong>Default landing section</strong>
+              <span>Choose which tab opens first when you visit</span>
+            </div>
+            <select id="pref-landing-tab" class="settings-select" aria-label="Default landing section">
+              <option value="centre">Match Centre</option>
+              <option value="fixtures">Matches</option>
+              <option value="table">Table</option>
+              <option value="players">Stats &amp; Players</option>
+              <option value="teams">Teams &amp; News</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div>
+              <strong>Commentary style</strong>
+              <span>Show full 2-sentence context or compact 1-line summary</span>
+            </div>
+            <select id="pref-commentary-style" class="settings-select" aria-label="Commentary style">
+              <option value="detailed">Detailed (2 lines)</option>
+              <option value="compact">Compact (1 line)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Alerts & Voice -->
+      <section id="set-pane-alerts" class="settings-pane" hidden>
+        <div class="settings-card">
+          <div class="settings-card-title">Notifications</div>
+          <label class="settings-row toggle-row">
+            <div>
+              <strong>Wicket alerts</strong>
+              <span>In-app &amp; browser push alert whenever a wicket falls</span>
+            </div>
+            <input id="pref-wicket-alerts" type="checkbox" class="toggle-switch" />
+          </label>
+          <label class="settings-row toggle-row">
+            <div>
+              <strong>Boundary banners (4s &amp; 6s)</strong>
+              <span>Brief highlight notice on fours and sixes</span>
+            </div>
+            <input id="pref-boundary-banners" type="checkbox" class="toggle-switch" checked />
+          </label>
+          <label class="settings-row toggle-row">
+            <div>
+              <strong>Over summary notifications</strong>
+              <span>Toast notification when each over completes and scores predictions</span>
+            </div>
+            <input id="pref-over-toasts" type="checkbox" class="toggle-switch" checked />
+          </label>
+        </div>
+        <div class="settings-card">
+          <div class="settings-card-title">Voice Readout (Ask the Match)</div>
+          <div class="settings-row">
+            <div>
+              <strong>Speech speed</strong>
+              <span>Playback rate for the Listen button on AI answers</span>
+            </div>
+            <select id="pref-voice-rate" class="settings-select" aria-label="Voice readout speed">
+              <option value="0.85">Slow (0.85×)</option>
+              <option value="1.0" selected>Normal (1.0×)</option>
+              <option value="1.2">Fast (1.2×)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Display & Data -->
+      <section id="set-pane-data" class="settings-pane" hidden>
+        <div class="settings-card">
+          <div class="settings-card-title">Accessibility &amp; Display</div>
+          <label class="settings-row toggle-row">
+            <div>
+              <strong>Compact table rows</strong>
+              <span>Tighter padding for Points Table, Scorecard &amp; Player stats</span>
+            </div>
+            <input id="pref-compact-tables" type="checkbox" class="toggle-switch" />
+          </label>
+          <label class="settings-row toggle-row">
+            <div>
+              <strong>Reduce motion</strong>
+              <span>Disable pulse, flash, and slide transitions</span>
+            </div>
+            <input id="pref-reduce-motion" type="checkbox" class="toggle-switch" />
+          </label>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-card-title">Local Storage &amp; Sync</div>
+          <div id="settings-data-tiles" class="reviewer-grid" style="margin-bottom:12px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="settings-clear-cache-btn" type="button" class="btn-sm">Clear offline cache</button>
+            <button id="settings-reset-prefs-btn" type="button" class="btn-sm btn-danger">Reset preferences</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="/static/app.js?v=18"></script>
+  <script type="module" src="/static/app.js?v=19"></script>
 </body>
+
 </html>

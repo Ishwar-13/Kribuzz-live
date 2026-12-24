@@ -8,6 +8,18 @@ const MATCH_ID = "demo";
 const SNAPSHOT_KEY = "krikbuzz_scorecard_snapshot_v1";
 const TOKEN_KEY = "krikbuzz_token";
 const USER_KEY = "krikbuzz_user";
+const PREFS_KEY = "krikbuzz_prefs_v1";
+
+const DEFAULT_PREFS = {
+  favTeam: "",
+  landingTab: "centre",
+  commentaryStyle: "detailed",
+  boundaryBanners: true,
+  overToasts: true,
+  voiceRate: 1.0,
+  compactTables: false,
+  reduceMotion: false,
+};
 
 const SQUADS = {
   BLR: {
@@ -73,7 +85,82 @@ const state = {
   playerSearch: "",
   tableGroup: "ALL",
   simSpeed: 15,
+  prefs: { ...DEFAULT_PREFS, ...(safeJsonParse(localStorage.getItem(PREFS_KEY)) || {}) },
 };
+
+function savePrefs() {
+  localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
+  applyPrefs();
+}
+
+function applyPrefs() {
+  document.body.classList.toggle("compact-tables", Boolean(state.prefs.compactTables));
+  document.body.classList.toggle("reduce-motion", Boolean(state.prefs.reduceMotion));
+  if ($("pref-fav-team")) $("pref-fav-team").value = state.prefs.favTeam || "";
+  if ($("pref-landing-tab")) $("pref-landing-tab").value = state.prefs.landingTab || "centre";
+  if ($("pref-commentary-style")) $("pref-commentary-style").value = state.prefs.commentaryStyle || "detailed";
+  if ($("pref-boundary-banners")) $("pref-boundary-banners").checked = state.prefs.boundaryBanners !== false;
+  if ($("pref-over-toasts")) $("pref-over-toasts").checked = state.prefs.overToasts !== false;
+  if ($("pref-voice-rate")) $("pref-voice-rate").value = String(state.prefs.voiceRate || 1.0);
+  if ($("pref-compact-tables")) $("pref-compact-tables").checked = Boolean(state.prefs.compactTables);
+  if ($("pref-reduce-motion")) $("pref-reduce-motion").checked = Boolean(state.prefs.reduceMotion);
+  if ($("pref-wicket-alerts")) $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled);
+}
+
+function setSettingsTab(tab) {
+  document.querySelectorAll("[data-set-tab]").forEach((b) => {
+    const active = b.dataset.setTab === tab;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  ["account", "prefs", "alerts", "data"].forEach((id) => {
+    const pane = $(`set-pane-${id}`);
+    if (pane) pane.hidden = id !== tab;
+  });
+  if (tab === "data") renderSettingsDataTiles();
+}
+
+function renderSettingsAccount() {
+  const signedIn = Boolean(state.user && state.token);
+  $("settings-guest-box").hidden = signedIn;
+  $("settings-user-box").hidden = !signedIn;
+  if (!signedIn) return;
+  const initials = String(state.user.name || "U")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase() || "")
+    .join("") || "U";
+  $("settings-avatar").textContent = initials;
+  $("settings-user-name").textContent = state.user.name;
+  $("settings-user-email").textContent = state.user.email;
+  $("settings-user-role").textContent = state.user.role;
+  $("profile-name-input").value = state.user.name;
+}
+
+function renderSettingsDataTiles() {
+  const box = $("settings-data-tiles");
+  if (!box) return;
+  box.innerHTML = `
+    <div class="telemetry-tile"><span class="k">Connection</span><span class="v">${escapeHtml($("conn-label").textContent)}</span></div>
+    <div class="telemetry-tile"><span class="k">Live Seq</span><span class="v">#${escapeHtml(state.lastSeq)}</span></div>
+    <div class="telemetry-tile"><span class="k">Balls Loaded</span><span class="v">${state.balls.length}</span></div>
+    <div class="telemetry-tile"><span class="k">Favorite Team</span><span class="v">${escapeHtml(state.prefs.favTeam || "None")}</span></div>`;
+}
+
+function openSettingsModal(tab = "account") {
+  applyPrefs();
+  renderSettingsAccount();
+  renderSettingsDataTiles();
+  hideInline($("profile-msg"));
+  hideInline($("pw-msg"));
+  setSettingsTab(tab);
+  $("settings-modal").hidden = false;
+}
+
+function closeSettingsModal() {
+  $("settings-modal").hidden = true;
+}
 
 function teamMeta(code) {
   const fromApi = state.platform?.squads?.[code];
@@ -150,7 +237,7 @@ function speakText(text) {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "en-IN";
-    u.rate = 1.02;
+    u.rate = Number(state.prefs?.voiceRate || 1.0);
     window.speechSynthesis.speak(u);
   } catch { /* ignore */ }
 }
@@ -220,6 +307,7 @@ function renderAuthUI() {
     $("chat-input").placeholder = "Sign in to join fan chat…";
   }
   $("admin-bar").hidden = !(signedIn && state.user.role === "admin");
+  renderSettingsAccount();
   updatePredSubmitState();
 }
 
@@ -270,9 +358,10 @@ function renderMatchStrip() {
       }
       const ma = teamMeta(f.team_a);
       const mb = teamMeta(f.team_b);
+      const isFav = Boolean(state.prefs.favTeam && (f.team_a === state.prefs.favTeam || f.team_b === state.prefs.favTeam));
 
       return `
-        <button type="button" class="gs-match-card ${isLive ? "active" : ""}" data-jump-fixture="${escapeHtml(f.status)}" title="${escapeHtml(summary)}">
+        <button type="button" class="gs-match-card ${isLive ? "active" : ""} ${isFav ? "is-fav" : ""}" data-jump-fixture="${escapeHtml(f.status)}" title="${escapeHtml(summary)}">
           <div class="gs-mc-top">
             <span class="gs-mc-meta ${badgeCls}">${isLive ? '<span class="gs-live-dot" aria-hidden="true"></span>' : ""}${escapeHtml(metaLabel)}</span>
             <span class="gs-mc-format">${escapeHtml(f.format || "T20")}</span>
@@ -417,11 +506,12 @@ function renderPointsTable() {
         ${rows
       .map((t, i) => {
         const cutClass = state.tableGroup === "ALL" && i === 3 ? "q-cutoff" : "";
+        const isFavRow = Boolean(state.prefs.favTeam && t.code === state.prefs.favTeam);
         const ma = teamMeta(t.code);
         return `
-          <tr class="${cutClass}">
+          <tr class="${cutClass} ${isFavRow ? "fav-row" : ""}">
             <td class="num">${i + 1}</td>
-            <td>${t.qualified ? '<span class="q-dot" title="Qualified for Playoffs"></span>' : ""}<span class="gs-mc-code" style="margin-right:6px;background:${escapeHtml(ma.soft_bg)};color:${escapeHtml(ma.text_color)};">${escapeHtml(t.code)}</span><strong>${escapeHtml(t.name)}</strong>${t.playoff_slot ? `<span class="slot-chip">${escapeHtml(t.playoff_slot)}</span>` : ""}</td>
+            <td>${t.qualified ? '<span class="q-dot" title="Qualified for Playoffs"></span>' : ""}<span class="gs-mc-code" style="margin-right:6px;background:${escapeHtml(ma.soft_bg)};color:${escapeHtml(ma.text_color)};">${escapeHtml(t.code)}</span><strong>${escapeHtml(t.name)}</strong>${isFavRow ? '<span class="fav-star" title="Favorite team">★</span>' : ""}${t.playoff_slot ? `<span class="slot-chip">${escapeHtml(t.playoff_slot)}</span>` : ""}</td>
             <td><span class="grp-badge">${escapeHtml(t.group || "—")}</span></td>
             <td class="num">${t.matches}</td>
             <td class="num">${t.won}</td>
@@ -993,8 +1083,11 @@ function renderFeed() {
     .map((b) => {
       const info = ballBadgeInfo(b);
       const cls = b.is_wicket ? "wicket" : b.batter_runs === 6 ? "six" : b.batter_runs === 4 ? "four" : "";
+      const commentaryText = b.commentary
+        ? (state.prefs.commentaryStyle === "compact" ? String(b.commentary).split("·")[0].trim() : b.commentary)
+        : "";
       const commentary = b.commentary
-        ? `<div class="feed-commentary">${escapeHtml(b.commentary)}</div>`
+        ? `<div class="feed-commentary">${escapeHtml(commentaryText)}</div>`
         : `<div class="feed-commentary pending">Generating AI commentary…</div>`;
       return `
         <article class="feed-item ${cls}" data-seq="${b.seq}">
@@ -1219,9 +1312,9 @@ function connectWS() {
           void hero.offsetWidth;
           hero.classList.add("flash-wicket");
           showMomentBanner("wicket", `Wicket · ${msg.batter} (${msg.wicket_type || "out"})`, 900);
-        } else if (msg.batter_runs === 6) {
+        } else if (msg.batter_runs === 6 && state.prefs.boundaryBanners !== false) {
           showMomentBanner("six", `Six runs · ${msg.batter}`, 900);
-        } else if (msg.batter_runs === 4) {
+        } else if (msg.batter_runs === 4 && state.prefs.boundaryBanners !== false) {
           showMomentBanner("four", `Four runs · ${msg.batter}`, 900);
         }
       }
@@ -1254,7 +1347,9 @@ function connectWS() {
     }
 
     if (msg.type === "over_complete") {
-      toast(`Over ${msg.over} completed: ${msg.actual_runs} runs (${msg.actual_bucket}). ${msg.scored_count} prediction(s) scored.`);
+      if (state.prefs.overToasts !== false) {
+        toast(`Over ${msg.over} completed: ${msg.actual_runs} runs (${msg.actual_bucket}). ${msg.scored_count} prediction(s) scored.`);
+      }
       loadMyPredictions();
       return;
     }
@@ -1431,6 +1526,79 @@ function wireEvents() {
   $("reviewer-close-btn").addEventListener("click", () => { $("reviewer-modal").hidden = true; });
   $("reviewer-modal").addEventListener("click", (e) => { if (e.target === $("reviewer-modal")) $("reviewer-modal").hidden = true; });
 
+  // Settings Modal & User Account Management
+  $("settings-open-btn").addEventListener("click", () => openSettingsModal("account"));
+  $("settings-close-btn").addEventListener("click", closeSettingsModal);
+  $("settings-modal").addEventListener("click", (e) => { if (e.target === $("settings-modal")) closeSettingsModal(); });
+  document.querySelectorAll("[data-set-tab]").forEach((btn) => btn.addEventListener("click", () => setSettingsTab(btn.dataset.setTab)));
+  $("settings-signin-btn").addEventListener("click", () => { closeSettingsModal(); openAuthModal("login"); });
+  $("settings-logout-btn").addEventListener("click", () => { clearSession(); closeSettingsModal(); toast("Signed out."); });
+
+  $("profile-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hideInline($("profile-msg"));
+    const name = $("profile-name-input").value.trim();
+    if (!name) return showInline($("profile-msg"), "Display name cannot be empty.");
+    $("profile-save-btn").disabled = true;
+    try {
+      const data = await apiFetch("/api/auth/me", { method: "PATCH", body: JSON.stringify({ name }) });
+      saveSession(data.token, data.user);
+      showInline($("profile-msg"), `Profile updated to "${data.user.name}".`, "success");
+      toast("Display name updated.");
+    } catch (err) {
+      showInline($("profile-msg"), err.message);
+    } finally { $("profile-save-btn").disabled = false; }
+  });
+
+  $("password-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hideInline($("pw-msg"));
+    const cur = $("pw-current").value;
+    const nw = $("pw-new").value;
+    const cf = $("pw-confirm").value;
+    if (!cur) return showInline($("pw-msg"), "Enter your current password.");
+    if (nw.length < 6) return showInline($("pw-msg"), "New password must be at least 6 characters.");
+    if (nw !== cf) return showInline($("pw-msg"), "New passwords do not match.");
+    $("pw-save-btn").disabled = true;
+    try {
+      await apiFetch("/api/auth/change-password", { method: "POST", body: JSON.stringify({ current_password: cur, new_password: nw }) });
+      $("password-form").reset();
+      showInline($("pw-msg"), "Password updated successfully.", "success");
+      toast("Password changed.");
+    } catch (err) {
+      showInline($("pw-msg"), err.message);
+    } finally { $("pw-save-btn").disabled = false; }
+  });
+
+  $("pref-fav-team").addEventListener("change", (e) => { state.prefs.favTeam = e.target.value; savePrefs(); renderMatchStrip(); if (!$("page-table").hidden) renderPointsTable(); toast(e.target.value ? `Favorite team set to ${e.target.value}.` : "Favorite team cleared."); });
+  $("pref-landing-tab").addEventListener("change", (e) => { state.prefs.landingTab = e.target.value; savePrefs(); toast("Default landing tab saved."); });
+  $("pref-commentary-style").addEventListener("change", (e) => { state.prefs.commentaryStyle = e.target.value; savePrefs(); renderFeed(); toast(`Commentary set to ${e.target.value}.`); });
+  $("pref-boundary-banners").addEventListener("change", (e) => { state.prefs.boundaryBanners = e.target.checked; savePrefs(); });
+  $("pref-over-toasts").addEventListener("change", (e) => { state.prefs.overToasts = e.target.checked; savePrefs(); });
+  $("pref-voice-rate").addEventListener("change", (e) => { state.prefs.voiceRate = Number(e.target.value); savePrefs(); toast(`Voice readout speed set to ${e.target.value}×.`); });
+  $("pref-compact-tables").addEventListener("change", (e) => { state.prefs.compactTables = e.target.checked; savePrefs(); });
+  $("pref-reduce-motion").addEventListener("change", (e) => { state.prefs.reduceMotion = e.target.checked; savePrefs(); });
+  $("pref-wicket-alerts").addEventListener("change", () => { $("push-btn").click(); setTimeout(() => { $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled); }, 250); });
+
+  $("settings-clear-cache-btn").addEventListener("click", async () => {
+    localStorage.removeItem(SNAPSHOT_KEY);
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    renderSettingsDataTiles();
+    toast("Offline cache cleared.");
+  });
+  $("settings-reset-prefs-btn").addEventListener("click", () => {
+    state.prefs = { ...DEFAULT_PREFS };
+    savePrefs();
+    renderMatchStrip();
+    renderFeed();
+    if (!$("page-table").hidden) renderPointsTable();
+    renderSettingsDataTiles();
+    toast("Preferences reset to defaults.");
+  });
+
   $("auth-open-btn").addEventListener("click", () => openAuthModal("login"));
   $("auth-close-btn").addEventListener("click", closeAuthModal);
   $("logout-btn").addEventListener("click", () => { clearSession(); toast("Signed out."); });
@@ -1441,6 +1609,7 @@ function wireEvents() {
     if (e.key === "Escape") {
       if (!$("auth-modal").hidden) closeAuthModal();
       if (!$("reviewer-modal").hidden) $("reviewer-modal").hidden = true;
+      if (!$("settings-modal").hidden) closeSettingsModal();
     }
   });
 
@@ -1654,6 +1823,7 @@ async function validateSessionOnBoot() {
 }
 
 async function boot() {
+  applyPrefs();
   renderAuthUI();
   renderPlayingXI();
   wireEvents();
@@ -1662,6 +1832,9 @@ async function boot() {
   $("offline-banner").hidden = navigator.onLine;
   await validateSessionOnBoot();
   await loadInitialData();
+  if (state.prefs.landingTab && state.prefs.landingTab !== "centre") {
+    setPlatformPage(state.prefs.landingTab);
+  }
   connectWS();
 }
 
