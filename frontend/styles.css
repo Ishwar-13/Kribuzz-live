@@ -1918,3 +1918,69 @@ input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px
   color: var(--sage);
 }
 .feed-headline strong { color: var(--forest); }
+
+/* v16 Visible Reading Pace / Delay Bar */
+.pace-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: var(--radius-btn);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+.pace-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pace-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sage);
+  margin-right: 4px;
+}
+.pace-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--sage);
+}
+.pace-btn.active {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #ffffff;
+}
+.pace-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pace-queue-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sage);
+}
+.pace-progress-track {
+  height: 3px;
+  width: 100%;
+  background: var(--border);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.pace-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--emerald);
+  border-radius: var(--radius-pill);
+}

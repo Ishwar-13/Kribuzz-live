@@ -73,6 +73,11 @@ const state = {
   playerSearch: "",
   tableGroup: "ALL",
   simSpeed: 3,
+  uiPaceSec: 6, // Default calm 6s reading pace (0 = instant live, -1 = paused)
+  liveQueue: [],
+  paceTimer: null,
+  paceAnimFrame: null,
+  paceCycleStart: 0,
 };
 
 function teamMeta(code) {
@@ -1187,6 +1192,109 @@ function wsUrl() {
   return `${proto}//${window.location.host}/ws?matchId=${encodeURIComponent(MATCH_ID)}&since=${state.lastSeq}`;
 }
 
+function updatePaceUI() {
+  const qLen = state.liveQueue.length;
+  const label = $("pace-queue-label");
+  const goLiveBtn = $("go-live-btn");
+  const track = $("pace-progress-track");
+  if (!label || !goLiveBtn) return;
+
+  if (state.uiPaceSec === 0) {
+    label.textContent = "Live real-time (3s stream)";
+    goLiveBtn.hidden = true;
+    if (track) track.hidden = true;
+  } else if (state.uiPaceSec < 0) {
+    label.textContent = qLen > 0 ? `Paused · ${qLen} new ball${qLen > 1 ? "s" : ""} waiting` : "Paused";
+    goLiveBtn.hidden = qLen === 0;
+    if (track) track.hidden = true;
+  } else {
+    label.textContent = qLen > 0
+      ? `1 ball every ${state.uiPaceSec}s · ${qLen} queued`
+      : `1 ball every ${state.uiPaceSec}s`;
+    goLiveBtn.hidden = qLen === 0;
+    if (track) track.hidden = false;
+  }
+}
+
+function presentBallOnUI(msg, shouldTriggerEffects = true) {
+  state.balls.push(msg);
+  if (state.balls.length > 200) state.balls.shift();
+  renderFeed();
+  $("seq-badge").textContent = `seq #${state.lastSeq}`;
+
+  if (shouldTriggerEffects) {
+    if (msg.is_wicket) {
+      const hero = $("hero-card");
+      hero.classList.remove("flash-wicket");
+      void hero.offsetWidth;
+      hero.classList.add("flash-wicket");
+      showMomentBanner("wicket", `Wicket · ${msg.batter} (${msg.wicket_type || "out"})`, 900);
+    } else if (msg.batter_runs === 6) {
+      showMomentBanner("six", `Six runs · ${msg.batter}`, 900);
+    } else if (msg.batter_runs === 4) {
+      showMomentBanner("four", `Four runs · ${msg.batter}`, 900);
+    }
+  }
+  // Only refresh DB-latest scorecard when caught up so displayed scoreboard matches visible ball!
+  if (state.liveQueue.length === 0) {
+    refreshMatchDetail();
+  }
+}
+
+function flushLiveQueue() {
+  if (!state.liveQueue.length) return;
+  while (state.liveQueue.length) {
+    const next = state.liveQueue.shift();
+    state.balls.push(next);
+  }
+  if (state.balls.length > 200) state.balls = state.balls.slice(-200);
+  renderFeed();
+  $("seq-badge").textContent = `seq #${state.lastSeq}`;
+  refreshMatchDetail();
+  updatePaceUI();
+}
+
+function startPaceDrainTimer() {
+  if (state.paceTimer) clearInterval(state.paceTimer);
+  if (state.paceAnimFrame) cancelAnimationFrame(state.paceAnimFrame);
+  state.paceTimer = null;
+  state.paceAnimFrame = null;
+  const fill = $("pace-progress-fill");
+  if (fill) fill.style.width = "0%";
+  updatePaceUI();
+
+  if (state.uiPaceSec <= 0) return;
+  const intervalMs = state.uiPaceSec * 1000;
+  state.paceCycleStart = performance.now();
+
+  state.paceTimer = setInterval(() => {
+    state.paceCycleStart = performance.now();
+    if (state.liveQueue.length > 0) {
+      const next = state.liveQueue.shift();
+      presentBallOnUI(next, true);
+      updatePaceUI();
+    }
+  }, intervalMs);
+
+  const tickBar = () => {
+    if (state.uiPaceSec <= 0) return;
+    const elapsed = (performance.now() - state.paceCycleStart) % intervalMs;
+    const f = $("pace-progress-fill");
+    if (f) f.style.width = state.liveQueue.length > 0 ? `${Math.min(100, (elapsed / intervalMs) * 100).toFixed(1)}%` : "0%";
+    state.paceAnimFrame = requestAnimationFrame(tickBar);
+  };
+  state.paceAnimFrame = requestAnimationFrame(tickBar);
+}
+
+function setUiPace(sec) {
+  state.uiPaceSec = sec;
+  document.querySelectorAll("[data-pace]").forEach((b) => b.classList.toggle("active", Number(b.dataset.pace) === sec));
+  if (sec === 0) {
+    flushLiveQueue();
+  }
+  startPaceDrainTimer();
+}
+
 function connectWS() {
   if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) return;
   setConnStatus("reconnecting", state.reconnectAttempt > 0 ? `Syncing #${state.lastSeq}` : "Connecting");
@@ -1207,31 +1315,24 @@ function connectWS() {
       if (state.seenSeqs.has(msg.seq)) return;
       state.seenSeqs.add(msg.seq);
       if (msg.seq > state.lastSeq) state.lastSeq = msg.seq;
-      state.balls.push(msg);
-      if (state.balls.length > 200) state.balls.shift();
-      renderFeed();
-      $("seq-badge").textContent = `seq #${state.lastSeq}`;
 
-      if (!isReplaying) {
-        if (msg.is_wicket) {
-          const hero = $("hero-card");
-          hero.classList.remove("flash-wicket");
-          void hero.offsetWidth;
-          hero.classList.add("flash-wicket");
-          showMomentBanner("wicket", `Wicket · ${msg.batter} (${msg.wicket_type || "out"})`, 600);
-        } else if (msg.batter_runs === 6) {
-          showMomentBanner("six", `Six runs · ${msg.batter}`, 700);
-        } else if (msg.batter_runs === 4) {
-          showMomentBanner("four", `Four runs · ${msg.batter}`, 700);
-        }
+      // Always show historical replayed balls immediately; apply reading-pace delay ONLY to live arrivals
+      if (isReplaying || state.uiPaceSec === 0) {
+        presentBallOnUI(msg, !isReplaying);
+      } else {
+        state.liveQueue.push(msg);
+        if (state.liveQueue.length > 30) state.liveQueue.shift();
+        updatePaceUI();
       }
-      refreshMatchDetail();
       return;
     }
 
     if (msg.type === "commentary") {
-      const target = state.balls.find((b) => b.seq === msg.seq);
-      if (target) { target.commentary = msg.commentary; renderFeed(); }
+      const target = state.balls.find((b) => b.seq === msg.seq) || state.liveQueue.find((b) => b.seq === msg.seq);
+      if (target) {
+        target.commentary = msg.commentary;
+        if (state.balls.includes(target)) renderFeed();
+      }
       return;
     }
 
@@ -1275,8 +1376,8 @@ function connectWS() {
     }
 
     if (msg.type === "cycle_reset") {
-      state.balls = []; state.summaries = []; state.selectedInnings = 1;
-      renderFeed(); renderSummaries(); refreshMatchDetail(); loadMatches(); loadMyPredictions();
+      state.balls = []; state.liveQueue = []; state.summaries = []; state.selectedInnings = 1;
+      renderFeed(); renderSummaries(); refreshMatchDetail(); loadMatches(); loadMyPredictions(); updatePaceUI();
       toast(msg.message || "Next live match started!", "info", 5000);
       return;
     }
@@ -1370,6 +1471,19 @@ function clearSession() {
 }
 
 function wireEvents() {
+  // Reading Pace / Delay controls (visible to all users)
+  document.querySelectorAll("[data-pace]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sec = Number(btn.dataset.pace);
+      setUiPace(sec);
+      toast(sec === 0 ? "Live real-time mode enabled." : sec < 0 ? "Commentary feed paused." : `Showing 1 new ball every ${sec} seconds.`);
+    });
+  });
+  $("go-live-btn").addEventListener("click", () => {
+    setUiPace(0);
+    toast("Jumped to live delivery.");
+  });
+
   // Top-level platform nav
   document.querySelectorAll("[data-page]").forEach((btn) => btn.addEventListener("click", () => setPlatformPage(btn.dataset.page)));
 
@@ -1657,6 +1771,7 @@ async function boot() {
   renderAuthUI();
   renderPlayingXI();
   wireEvents();
+  startPaceDrainTimer();
   if (window.innerWidth < 1024) syncMobileView("feed");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   $("offline-banner").hidden = navigator.onLine;
