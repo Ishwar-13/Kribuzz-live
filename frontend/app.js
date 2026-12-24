@@ -4,7 +4,7 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=31";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=32";
 
 const tr = (key) => t(state?.prefs?.language || "en", key);
 
