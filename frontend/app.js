@@ -4,7 +4,9 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=21";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=22";
+
+const tr = (key) => t(state?.prefs?.language || "en", key);
 
 const MATCH_ID = "demo";
 const SNAPSHOT_KEY = "krikbuzz_scorecard_snapshot_v1";
@@ -114,6 +116,15 @@ function applyLanguage(code) {
     ).join("");
   }
   if (sel) sel.value = meta.code;
+  // Re-render dynamic UI pieces so JS-generated strings match the chosen language immediately
+  if (state.scorecard) renderScoreboard(state.scorecard);
+  else renderPlayingXI();
+  updatePredSubmitState();
+  if ($("conn-pill").classList.contains("live")) $("conn-label").textContent = tr("liveBadge");
+  if (state.platform) renderMatchStrip();
+  if (!state.chat.length) renderChat();
+  if (!state.leaderboard.length) renderLeaderboard();
+  if (!state.balls.length) renderFeed();
 }
 
 function applyPrefs() {
@@ -340,9 +351,9 @@ function renderPlayingXI() {
       const names = meta.batters || (meta.players || []).map(([n]) => n);
       return `
       <div>
-        <div class="section-label">${escapeHtml(meta.name)} (${escapeHtml(code)}) · Group ${escapeHtml(meta.group || "—")}</div>
+        <div class="section-label">${escapeHtml(meta.name)} (${escapeHtml(code)}) · ${escapeHtml(tr("groupLabel"))} ${escapeHtml(meta.group || "—")}</div>
         <ul class="xi-list">
-          ${names.map((name, idx) => `<li><strong>${escapeHtml(name)}</strong><span class="xi-role">${idx === 0 ? "Captain / Batter" : bowlersSet.has(name) ? "Bowler / All-Rounder" : "Batter"}</span></li>`).join("")}
+          ${names.map((name, idx) => `<li><strong>${escapeHtml(name)}</strong><span class="xi-role">${escapeHtml(idx === 0 ? tr("captainBatter") : bowlersSet.has(name) ? tr("roleBowler") : tr("roleBatter"))}</span></li>`).join("")}
         </ul>
       </div>`;
     })
@@ -361,7 +372,7 @@ function renderMatchStrip() {
     .map((f) => {
       const isLive = f.status === "live";
       const badgeCls = isLive ? "live" : f.status === "past" ? "final" : "upcoming";
-      const metaLabel = isLive ? "LIVE" : f.status === "past" ? "FINAL" : f.status === "playoffs" ? "PLAYOFF" : f.date_label;
+      const metaLabel = isLive ? tr("liveBadge").toUpperCase() : f.status === "past" ? tr("finalBadge").toUpperCase() : f.status === "playoffs" ? tr("filterPlayoffs").toUpperCase() : f.date_label;
       let scoreA = f.score_a || "";
       let scoreB = f.score_b || "";
       let summary = f.summary;
@@ -712,14 +723,14 @@ function renderScoreboard(sc) {
   scoreAEl.textContent = inn1 ? `${inn1.runs}/${inn1.wickets}` : "0/0";
   oversAEl.textContent = inn1 ? `(${inn1.overs} ov)` : "(0.0 ov)";
   scoreAEl.classList.toggle("muted", Boolean(isInn2 && !sc.result));
-  scoreBEl.textContent = inn2 ? `${inn2.runs}/${inn2.wickets}` : "Yet to bat";
+  scoreBEl.textContent = inn2 ? `${inn2.runs}/${inn2.wickets}` : tr("yetToBat");
   oversBEl.innerHTML = inn2 ? escapeHtml(`(${inn2.overs} ov)`) : "&nbsp;";
   scoreBEl.classList.toggle("muted", !inn2);
 
   $("duel-a-card").classList.toggle("is-batting", !isInn2 && !sc.result);
   $("duel-b-card").classList.toggle("is-batting", isInn2 && !sc.result);
-  $("duel-a-flag").textContent = sc.result ? "1st Inn" : (!isInn2 ? "Batting" : "Bowling");
-  $("duel-b-flag").textContent = sc.result ? "2nd Inn" : (isInn2 ? "Batting" : "Bowling");
+  $("duel-a-flag").textContent = sc.result ? tr("innings1") : (!isInn2 ? tr("batting") : tr("bowling"));
+  $("duel-b-flag").textContent = sc.result ? tr("innings2") : (isInn2 ? tr("batting") : tr("bowling"));
 
   const nextKey = `${sc.cycle}:${cur.team}:${cur.runs}/${cur.wickets}`;
   if (state.lastScoreKey && state.lastScoreKey !== nextKey) {
@@ -736,10 +747,10 @@ function renderScoreboard(sc) {
 
   const statusBadge = $("match-status-badge");
   if (sc.result) {
-    statusBadge.textContent = "Final";
+    statusBadge.textContent = tr("finalBadge");
     statusBadge.className = "status-badge upcoming";
   } else {
-    statusBadge.textContent = "Live";
+    statusBadge.textContent = tr("liveBadge");
     statusBadge.className = "status-badge live";
   }
 
@@ -757,7 +768,7 @@ function renderScoreboard(sc) {
   } else {
     rrrBox.hidden = true;
     chaseBar.hidden = false;
-    chaseBar.textContent = `${cur.team_name || nameA} batting first`;
+    chaseBar.textContent = `${cur.team_name || nameA} · ${tr("battingFirst")}`;
   }
 
   const wp = computeWinProbability(sc);
@@ -785,7 +796,7 @@ function renderScoreboard(sc) {
       <div class="gs-crease-table-wrap">
         <table class="gs-crease-table">
           <thead>
-            <tr><th>Batter</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr>
+            <tr><th>${escapeHtml(tr("batter"))}</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr>
           </thead>
           <tbody>
             ${batters.map((b) => `<tr class="${b.onStrike ? "on-strike" : ""}"><td><strong>${escapeHtml(b.name)}${b.onStrike ? "*" : ""}</strong></td><td class="num"><strong>${b.runs}</strong></td><td class="num">${b.balls}</td><td class="num">${b.fours ?? 0}</td><td class="num">${b.sixes ?? 0}</td><td class="num">${Number(b.strike_rate).toFixed(1)}</td></tr>`).join("") || '<tr><td colspan="6" style="color:var(--sage);">Waiting for batters…</td></tr>'}
@@ -795,7 +806,7 @@ function renderScoreboard(sc) {
       <div class="gs-crease-table-wrap">
         <table class="gs-crease-table">
           <thead>
-            <tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr>
+            <tr><th>${escapeHtml(tr("bowler"))}</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr>
           </thead>
           <tbody>
             ${bowler ? `<tr><td><strong>${escapeHtml(bowler.name)}</strong></td><td class="num">${escapeHtml(bowler.overs)}</td><td class="num">${bowler.runs}</td><td class="num"><strong>${bowler.wickets}</strong></td><td class="num">${Number(bowler.economy).toFixed(2)}</td></tr>` : '<tr><td colspan="5" style="color:var(--sage);">Waiting for bowler…</td></tr>'}
@@ -878,7 +889,7 @@ function renderScorecardTable() {
 
   const fowText = inn.fall_of_wickets.length
     ? inn.fall_of_wickets.map((w) => `${w.wicket}-${w.score} (${escapeHtml(w.batter)}, ${escapeHtml(w.overs)} ov)`).join(" · ")
-    : "No wickets fallen";
+    : tr("noWickets");
 
   const battedSet = new Set(inn.batters.map((b) => b.name));
   const sqMeta = teamMeta(inn.batting_team);
@@ -886,26 +897,26 @@ function renderScorecardTable() {
   const didNotBat = fullSquad.filter((n) => !battedSet.has(n));
 
   $("scorecard-body").innerHTML = `
-    <div class="section-label">${escapeHtml(inn.batting_team_name)} Innings · ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)} ov)</div>
+    <div class="section-label">${escapeHtml(inn.batting_team_name)} · ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)} ov)</div>
     <div class="table-scroll">
       <table class="data-table">
-        <thead><tr><th>Batter</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr></thead>
+        <thead><tr><th>${escapeHtml(tr("batter"))}</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr></thead>
         <tbody>${batRows}</tbody>
       </table>
     </div>
     <div style="font-size:13px;color:var(--sage);margin-top:10px;">
-      <strong>Extras:</strong> ${inn.extras} (wd ${inn.extras_breakdown.wide}, nb ${inn.extras_breakdown["no-ball"]}, b ${inn.extras_breakdown.bye}, lb ${inn.extras_breakdown["leg-bye"]})
-      · <strong>Total:</strong> ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)} ov, RR ${Number(inn.run_rate).toFixed(2)})
+      <strong>${escapeHtml(tr("extras"))}:</strong> ${inn.extras} (wd ${inn.extras_breakdown.wide}, nb ${inn.extras_breakdown["no-ball"]}, b ${inn.extras_breakdown.bye}, lb ${inn.extras_breakdown["leg-bye"]})
+      · <strong>${inn.runs}/${inn.wickets}</strong> (${escapeHtml(inn.overs)} ov, RR ${Number(inn.run_rate).toFixed(2)})
     </div>
-    ${didNotBat.length ? `<div style="font-size:12px;color:var(--sage);margin-top:8px;"><strong>Did not bat:</strong> ${didNotBat.map(escapeHtml).join(", ")}</div>` : ""}
-    <div class="section-label">Bowling · ${escapeHtml(inn.bowling_team_name)}</div>
+    ${didNotBat.length ? `<div style="font-size:12px;color:var(--sage);margin-top:8px;"><strong>${escapeHtml(tr("didNotBat"))}:</strong> ${didNotBat.map(escapeHtml).join(", ")}</div>` : ""}
+    <div class="section-label">${escapeHtml(tr("bowling"))} · ${escapeHtml(inn.bowling_team_name)}</div>
     <div class="table-scroll">
       <table class="data-table">
-        <thead><tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr></thead>
+        <thead><tr><th>${escapeHtml(tr("bowler"))}</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr></thead>
         <tbody>${bowlRows}</tbody>
       </table>
     </div>
-    <div class="section-label">Fall of Wickets</div>
+    <div class="section-label">${escapeHtml(tr("fow"))}</div>
     <div style="font-size:13px;color:var(--sage);">${fowText}</div>
   `;
 }
@@ -1152,7 +1163,7 @@ function updatePredictionTarget(activeInn, currentInningsNum) {
 function updatePredSubmitState() {
   const hasTarget = Boolean($("pred-next-label").dataset.over);
   $("pred-submit-btn").disabled = !(state.selectedBucket && hasTarget);
-  $("pred-submit-btn").textContent = state.user ? "Lock prediction" : "Sign in to predict";
+  $("pred-submit-btn").textContent = state.user ? tr("lockPred") : tr("signInToPredict");
 }
 
 function renderMyPredictions() {
@@ -1177,7 +1188,7 @@ function renderMyPredictions() {
 function renderLeaderboard() {
   const box = $("leaderboard-body");
   if (!state.leaderboard.length) {
-    box.innerHTML = '<div class="empty-state">No predictions scored yet. Predict the next over to appear here.</div>';
+    box.innerHTML = `<div class="empty-state">${escapeHtml(tr("noPredictions"))}</div>`;
     return;
   }
   const rows = state.leaderboard
@@ -1205,7 +1216,7 @@ function renderLeaderboard() {
 function renderChat() {
   const box = $("chat-list");
   if (!state.chat.length) {
-    box.innerHTML = '<div class="empty-state">No messages yet. Start the conversation!</div>';
+    box.innerHTML = `<div class="empty-state">${escapeHtml(tr("noMessages"))}</div>`;
     return;
   }
   box.innerHTML = state.chat
@@ -1237,7 +1248,7 @@ async function refreshMatchDetail() {
     state.summaries = data.summaries || [];
     state.simRunning = Boolean(data.match?.simulator_running);
     $("sim-toggle-btn").textContent = state.simRunning ? "Pause Auto" : "Resume Auto";
-    $("viewers-count").textContent = `${data.viewers || 0} watching`;
+    $("viewers-count").textContent = `${data.viewers || 0} ${tr("watching")}`;
     if (data.last_seq > state.lastSeq) state.lastSeq = data.last_seq;
     renderScoreboard(state.scorecard);
     renderSummaries();
@@ -1306,7 +1317,7 @@ function connectWS() {
 
   ws.onopen = () => {
     state.reconnectAttempt = 0;
-    setConnStatus("live", "Live");
+    setConnStatus("live", tr("liveBadge"));
   };
 
   ws.onmessage = (event) => {
@@ -1395,7 +1406,7 @@ function connectWS() {
 
     if (msg.type === "sync") {
       isReplaying = false;
-      $("viewers-count").textContent = `${msg.viewers || 1} watching`;
+      $("viewers-count").textContent = `${msg.viewers || 1} ${tr("watching")}`;
       if (msg.replayed_count > 0 && state.seenSeqs.size > msg.replayed_count) {
         toast(`Replayed ${msg.replayed_count} missed ball(s) in order.`);
       }
