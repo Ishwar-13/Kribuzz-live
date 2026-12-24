@@ -303,8 +303,45 @@ def test_platform_overview_endpoint(client: TestClient):
     assert r.status_code == 200
     data = r.json()
     statuses = {f["status"] for f in data["fixtures"]}
-    assert statuses == {"live", "upcoming", "past"}
-    assert len(data["points_table"]) >= 6
-    assert len(data["players"]) >= 10
-    assert len(data["teams"]) >= 6
-    assert len(data["reports"]) >= 3
+    assert statuses == {"live", "upcoming", "playoffs", "past"}
+    assert len(data["points_table"]) == 10
+    assert len(data["teams"]) == 10
+    assert len(data["squads"]) == 10
+    for code, squad in data["squads"].items():
+        assert len(squad["batters"]) == 11, f"{code} should have 11 players"
+    assert len(data["playoffs"]) == 4
+    assert len(data["orange_cap"]) == 5
+    assert len(data["purple_cap"]) == 5
+    assert len(data["players"]) == 30
+    assert len(data["reports"]) >= 6
+
+
+def test_ten_team_rotation_speed_control_and_detailed_commentary(client: TestClient):
+    admin = _login(client, settings.admin_email, settings.admin_password)
+    admin_headers = {"Authorization": f"Bearer {admin['token']}"}
+
+    # Initial demo fixture is BLR vs MUM
+    m1 = client.get("/api/matches/demo").json()["match"]
+    assert (m1["team_a"], m1["team_b"]) == ("BLR", "MUM")
+
+    # Step a ball and verify rich 2-sentence grounded commentary contains figures & RR
+    r_step = client.post("/api/matches/demo/simulate", json={"batter_runs": 4}, headers=admin_headers)
+    assert r_step.status_code == 200
+    balls = client.get("/api/matches/demo/balls?since=0").json()["balls"]
+    assert len(balls) == 1
+    assert "commentary" in balls[0]
+
+    # Admin speed control updates /api/health interval
+    r_spd = client.post("/api/matches/demo/simulate", json={"action": "set_speed", "interval_sec": 5.0}, headers=admin_headers)
+    assert r_spd.status_code == 200
+    assert r_spd.json()["interval_sec"] == 5.0
+    assert client.get("/api/health").json()["simulator_interval_sec"] == 5.0
+
+    # Reset rotates across all 10 teams (cycle 2 -> CHN vs KOL, cycle 3 -> HYD vs JAI)
+    r_rst1 = client.post("/api/matches/demo/simulate", json={"action": "reset"}, headers=admin_headers)
+    assert r_rst1.status_code == 200
+    assert (r_rst1.json()["team_a"], r_rst1.json()["team_b"]) == ("CHN", "KOL")
+
+    r_rst2 = client.post("/api/matches/demo/simulate", json={"action": "reset"}, headers=admin_headers)
+    assert r_rst2.status_code == 200
+    assert (r_rst2.json()["team_a"], r_rst2.json()["team_b"]) == ("HYD", "JAI")

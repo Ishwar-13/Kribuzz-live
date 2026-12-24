@@ -1,11 +1,11 @@
 /* Krikbuzz Live Service Worker v11 — Network-first UI freshness + offline PWA scorecard */
 
-const CACHE_NAME = "krikbuzz-live-v14";
+const CACHE_NAME = "krikbuzz-live-v15";
 const APP_SHELL = [
   "/",
-  "/static/styles.css?v=14",
-  "/static/animations.css?v=14",
-  "/static/app.js?v=14",
+  "/static/styles.css?v=15",
+  "/static/animations.css?v=15",
+  "/static/app.js?v=15",
   "/manifest.webmanifest",
   "/icon.svg",
 ];

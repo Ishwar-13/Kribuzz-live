@@ -58,9 +58,9 @@ class Settings:
     demo_fan_name: str = os.getenv("DEMO_FAN_NAME", "Rohit Fan")
 
     enable_simulator: bool = _bool("ENABLE_SIMULATOR", True)
-    simulator_interval_sec: float = float(os.getenv("SIMULATOR_INTERVAL_SEC", "2.5"))
+    simulator_interval_sec: float = float(os.getenv("SIMULATOR_INTERVAL_SEC", "3.0"))
     demo_overs_per_innings: int = int(os.getenv("DEMO_OVERS_PER_INNINGS", "6"))
-    cycle_pause_sec: float = float(os.getenv("CYCLE_PAUSE_SEC", "6.0"))
+    cycle_pause_sec: float = float(os.getenv("CYCLE_PAUSE_SEC", "10.0"))
 
     llm_provider: str = os.getenv("LLM_PROVIDER", "auto").strip().lower()
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "").strip()

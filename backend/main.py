@@ -23,7 +23,7 @@ from backend.auth import (
     verify_password,
 )
 from backend.config import BASE_DIR, settings
-from backend.cricket import BUCKETS, build_match_facts
+from backend.cricket import BUCKETS, TEAMS, build_match_facts, get_next_fixture_pair
 from backend.db import ConflictError, Database, DuplicateError
 from backend.moderation import moderate_chat_message
 from backend.platform_data import build_platform_overview
@@ -66,8 +66,9 @@ class AskRequest(BaseModel):
 
 
 class SimulateRequest(BaseModel):
-    action: Literal["step", "start", "stop", "reset"] = "step"
+    action: Literal["step", "start", "stop", "reset", "set_speed"] = "step"
     count: int = Field(default=1, ge=1, le=12)
+    interval_sec: float | None = Field(default=None, ge=1.0, le=15.0)
     batter_runs: int | None = Field(default=None, ge=0, le=6)
     extra_type: Literal["none", "wide", "no-ball", "bye", "leg-bye"] | None = None
     extra_runs: int | None = Field(default=None, ge=0, le=5)
@@ -196,7 +197,7 @@ def create_app(
             "redis_pubsub": request.app.state.ws_hub.redis_active,
             "db_mode": "postgres" if settings.use_postgres else "sqlite-wal",
             "ws_connections": request.app.state.ws_hub.connection_count(),
-            "simulator_interval_sec": settings.simulator_interval_sec,
+            "simulator_interval_sec": request.app.state.simulator.interval_sec,
         }
 
     # ------------------------------------------------------------------
@@ -429,13 +430,38 @@ def create_app(
         if req.action == "stop":
             db.set_simulator_running(match_id, False)
             return {"status": "stopped", "match_id": match_id}
+        if req.action == "set_speed":
+            new_sec = request.app.state.simulator.set_interval(req.interval_sec or 3.0)
+            return {"status": "speed_updated", "match_id": match_id, "interval_sec": new_sec}
         if req.action == "reset":
-            new_cycle = db.start_new_cycle(match_id)
+            cur_match = db.get_match(match_id)
+            next_team_a, next_team_b = get_next_fixture_pair(int(cur_match["current_cycle"]) + 1)
+            next_title = f"{TEAMS[next_team_a]['name']} vs {TEAMS[next_team_b]['name']}"
+            next_venue = TEAMS[next_team_a].get("venue", "")
+            new_cycle = db.start_new_cycle(
+                match_id, team_a=next_team_a, team_b=next_team_b, title=next_title
+            )
             await request.app.state.ws_hub.publish(
                 match_id,
-                {"type": "cycle_reset", "match_id": match_id, "cycle": new_cycle, "message": "Match reset by admin"},
+                {
+                    "type": "cycle_reset",
+                    "match_id": match_id,
+                    "cycle": new_cycle,
+                    "team_a": next_team_a,
+                    "team_b": next_team_b,
+                    "title": next_title,
+                    "venue": next_venue,
+                    "message": f"Next live fixture: {next_title}!",
+                },
             )
-            return {"status": "reset", "match_id": match_id, "cycle": new_cycle}
+            return {
+                "status": "reset",
+                "match_id": match_id,
+                "cycle": new_cycle,
+                "team_a": next_team_a,
+                "team_b": next_team_b,
+                "title": next_title,
+            }
 
         custom: dict[str, Any] | None = None
         if any(

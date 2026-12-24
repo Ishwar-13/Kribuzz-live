@@ -109,7 +109,7 @@ def verify_numbers_grounded(answer: str, facts: dict[str, Any]) -> tuple[bool, l
 
 
 def deterministic_commentary(ball: dict[str, Any]) -> str:
-    """Fact-only, broadcast-style 1-line commentary strictly from the ball payload."""
+    """Detailed, broadcast-style cricket commentary strictly from verified ball & match context."""
     batter = ball["batter"]
     bowler = ball["bowler"]
     bat_runs = int(ball["batter_runs"])
@@ -118,25 +118,82 @@ def deterministic_commentary(ball: dict[str, Any]) -> str:
     total_runs = int(ball["total_runs"])
     is_wicket = bool(ball.get("is_wicket"))
     wicket_type = ball.get("wicket_type") or "out"
-    score_str = f"{ball['score_runs']}/{ball['score_wickets']} ({ball['score_overs']})"
+    score_runs = int(ball["score_runs"])
+    score_wkts = int(ball["score_wickets"])
+    score_ov = ball["score_overs"]
+    score_str = f"{score_runs}/{score_wkts} ({score_ov} ov)"
 
+    team_name = ball.get("batting_team_name") or ""
+    rr = ball.get("run_rate")
+    target = ball.get("target")
+    runs_needed = ball.get("runs_needed")
+    balls_left = ball.get("balls_remaining")
+    rrr = ball.get("required_rate")
+    bat_total = ball.get("batter_runs_after")
+    bat_balls = ball.get("batter_balls_after")
+    bowl_ov = ball.get("bowler_overs")
+    bowl_r = ball.get("bowler_runs")
+    bowl_w = ball.get("bowler_wickets")
+    is_pp = bool(ball.get("is_powerplay"))
+    is_last = bool(ball.get("is_last_over"))
+
+    # Sentence 1: vivid action line grounded in exact delivery outcome
     if is_wicket:
-        return f"WICKET! {bowler} strikes — {batter} is {wicket_type}; score now {score_str}."
-    if extra_type == "wide":
-        return f"Wide ball from {bowler}, {extra_runs} extra added — score moves to {score_str}."
-    if extra_type == "no-ball":
-        return f"No-ball by {bowler}! {total_runs} runs off the delivery, score {score_str}."
-    if extra_type in ("bye", "leg-bye"):
+        if wicket_type == "bowled":
+            lead = f"WICKET! Clean bowled! {bowler} beats {batter} cleanly and shatters the stumps."
+        elif wicket_type == "lbw":
+            lead = f"WICKET! Trapped in front! {bowler} gets {batter} out lbw after a sharp delivery."
+        else:
+            lead = f"WICKET! Caught! {bowler} forces the mistake and {batter} has to walk back."
+    elif extra_type == "wide":
+        lead = f"Wide called against {bowler} — misses the line and concedes {extra_runs} extra run to {team_name or 'the batting side'}."
+    elif extra_type == "no-ball":
+        lead = f"No-ball from {bowler}! Free extra delivery coming up with {total_runs} runs added off this ball."
+    elif extra_type in ("bye", "leg-bye"):
         label = "Leg-bye" if extra_type == "leg-bye" else "Bye"
-        return f"{label} taken by {batter}, {extra_runs} added — {score_str}."
-    if bat_runs == 6:
-        return f"SIX! {batter} launches {bowler} over the ropes! Score {score_str}."
-    if bat_runs == 4:
-        return f"FOUR! {batter} finds the boundary off {bowler}; score {score_str}."
-    if bat_runs == 0:
-        return f"Dot ball. {bowler} keeps {batter} quiet — {score_str}."
-    run_word = "run" if bat_runs == 1 else "runs"
-    return f"{batter} picks up {bat_runs} {run_word} off {bowler}; score {score_str}."
+        lead = f"{label} taken — {batter} and partner stay alert to steal {extra_runs} extra run."
+    elif bat_runs == 6:
+        lead = f"SIX! Massive strike from {batter} off {bowler}, launching it cleanly over the boundary rope!"
+    elif bat_runs == 4:
+        lead = f"FOUR! Crisp boundary by {batter} off {bowler}, piercing the field effortlessly for four runs."
+    elif bat_runs == 3:
+        lead = f"Three runs! Excellent running between the wickets by {batter} off {bowler}."
+    elif bat_runs == 2:
+        lead = f"Two runs! {batter} finds the gap off {bowler} and comes back comfortably for a brace."
+    elif bat_runs == 1:
+        lead = f"Single taken — {batter} rotates strike off {bowler} to keep the scoreboard ticking."
+    else:
+        lead = f"Dot ball! Disciplined delivery from {bowler} keeps {batter} quiet and builds pressure."
+
+    # Sentence 2: rich match context using ONLY verified numbers
+    bits: list[str] = []
+    if bat_total is not None and bat_balls is not None and not is_wicket and extra_type != "wide":
+        bits.append(f"{batter} moves to {bat_total} ({bat_balls})")
+    elif bat_total is not None and bat_balls is not None and is_wicket:
+        bits.append(f"{batter} departs for {bat_total} ({bat_balls})")
+
+    if bowl_w is not None and bowl_r is not None and bowl_ov:
+        bits.append(f"{bowler} figures {bowl_w}/{bowl_r} ({bowl_ov} ov)")
+
+    score_bit = f"{team_name + ' ' if team_name else ''}{score_str}"
+    if rr is not None:
+        score_bit += f", RR {float(rr):.2f}"
+    bits.append(score_bit)
+
+    if target is not None and runs_needed is not None and balls_left is not None:
+        if runs_needed <= 0:
+            bits.append("target achieved")
+        else:
+            chase_txt = f"need {runs_needed} from {balls_left} balls"
+            if rrr is not None:
+                chase_txt += f" (RRR {float(rrr):.2f})"
+            bits.append(chase_txt)
+    elif is_last:
+        bits.append("final over drama")
+    elif is_pp:
+        bits.append("powerplay over")
+
+    return f"{lead} {' · '.join(bits)}."
 
 
 def deterministic_ask_answer(question: str, facts: dict[str, Any]) -> tuple[str, bool, list[str]]:
@@ -510,18 +567,32 @@ class AIService:
             "score_runs": ball["score_runs"],
             "score_wickets": ball["score_wickets"],
             "score_overs": ball["score_overs"],
+            "run_rate": ball.get("run_rate"),
+            "batting_team_name": ball.get("batting_team_name"),
+            "batter_runs_after": ball.get("batter_runs_after"),
+            "batter_balls_after": ball.get("batter_balls_after"),
+            "bowler_overs": ball.get("bowler_overs"),
+            "bowler_runs": ball.get("bowler_runs"),
+            "bowler_wickets": ball.get("bowler_wickets"),
+            "target": ball.get("target"),
+            "runs_needed": ball.get("runs_needed"),
+            "balls_remaining": ball.get("balls_remaining"),
+            "required_rate": ball.get("required_rate"),
+            "is_powerplay": ball.get("is_powerplay"),
+            "is_last_over": ball.get("is_last_over"),
         }
         system_prompt = (
-            "You are a crisp cricket commentator. Write EXACTLY ONE short sentence (max 22 words) "
-            "describing this single delivery using ONLY the provided JSON facts. "
-            "Never invent speeds, shot angles, stadium names, or any number not in the JSON."
+            "You are a lively cricket broadcast commentator. Write EXACTLY TWO crisp, engaging sentences "
+            "(max 40 words total) covering the delivery action AND the match context (score, batter/bowler figures, "
+            "run rate or chase equation) using ONLY the provided JSON facts. "
+            "Never invent bowling speeds, shot angles, weather, or any number not present in the JSON."
         )
-        text = await self._complete(system_prompt, json.dumps(facts), max_tokens=60)
+        text = await self._complete(system_prompt, json.dumps(facts), max_tokens=110)
         if not text:
             return fallback
         line = " ".join(text.splitlines()).strip().strip('"')
         ok, _ = verify_numbers_grounded(line, facts)
-        if not ok or len(line) > 220:
+        if not ok or len(line) > 360:
             return fallback
         return line
 

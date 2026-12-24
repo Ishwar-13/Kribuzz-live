@@ -255,12 +255,24 @@ class Database:
     def set_simulator_running(self, match_id: str, running: bool) -> None:
         self.execute("UPDATE matches SET simulator_running = ? WHERE id = ?", (1 if running else 0, match_id))
 
-    def start_new_cycle(self, match_id: str) -> int:
+    def start_new_cycle(
+        self,
+        match_id: str,
+        team_a: str | None = None,
+        team_b: str | None = None,
+        title: str | None = None,
+    ) -> int:
         with self.transaction() as conn:
-            conn.execute(
-                "UPDATE matches SET current_cycle = current_cycle + 1, status = 'live' WHERE id = ?",
-                (match_id,),
-            )
+            if team_a and team_b and title:
+                conn.execute(
+                    "UPDATE matches SET current_cycle = current_cycle + 1, team_a = ?, team_b = ?, title = ?, status = 'live' WHERE id = ?",
+                    (team_a, team_b, title, match_id),
+                )
+            else:
+                conn.execute(
+                    "UPDATE matches SET current_cycle = current_cycle + 1, status = 'live' WHERE id = ?",
+                    (match_id,),
+                )
             row = conn.execute("SELECT current_cycle FROM matches WHERE id = ?", (match_id,)).fetchone()
             return int(row["current_cycle"])
 

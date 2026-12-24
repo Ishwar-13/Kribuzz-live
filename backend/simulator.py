@@ -15,6 +15,7 @@ from backend.cricket import (
     build_innings_scorecard,
     calc_run_rate,
     format_overs,
+    get_next_fixture_pair,
     is_legal_ball,
     score_prediction,
 )
@@ -62,6 +63,13 @@ class MatchSimulator:
         self._step_lock = asyncio.Lock()
         self._rng = random.Random()
         self._bg_tasks: set[asyncio.Task[None]] = set()
+        self.interval_sec: float = max(1.0, float(settings.simulator_interval_sec))
+
+    def set_interval(self, seconds: float) -> float:
+        """Dynamically adjust ball-by-ball delay (admin control)."""
+        self.interval_sec = max(1.0, min(15.0, round(float(seconds), 1)))
+        logger.info("Simulator interval updated to %.1fs", self.interval_sec)
+        return self.interval_sec
 
     def start(self) -> None:
         if self._task is not None and not self._task.done():
@@ -87,7 +95,7 @@ class MatchSimulator:
         task.add_done_callback(self._bg_tasks.discard)
 
     async def _loop(self) -> None:
-        logger.info("Demo match simulator started (interval=%.1fs)", settings.simulator_interval_sec)
+        logger.info("Demo match simulator started (interval=%.1fs)", self.interval_sec)
         try:
             while self._running:
                 match = self.db.get_match("demo")
@@ -99,7 +107,7 @@ class MatchSimulator:
                             continue
                     except Exception as exc:
                         logger.exception("Simulator step error: %s", exc)
-                await asyncio.sleep(settings.simulator_interval_sec)
+                await asyncio.sleep(self.interval_sec)
         except asyncio.CancelledError:
             raise
 
@@ -147,16 +155,25 @@ class MatchSimulator:
                 target = inn1_card["runs"] + 1
                 inn2_card = build_innings_scorecard(inn2_balls, team_b, team_a, max_overs, target=target)
                 if inn2_card["completed"]:
-                    # Match over -> start a fresh cycle while keeping seq monotonically increasing!
+                    # Match over -> rotate to the next 2 teams across ALL 10 franchises while keeping seq monotonic!
                     if custom is None:
-                        new_cycle = self.db.start_new_cycle(match_id)
+                        next_team_a, next_team_b = get_next_fixture_pair(cycle + 1)
+                        next_title = f"{TEAMS[next_team_a]['name']} vs {TEAMS[next_team_b]['name']}"
+                        next_venue = TEAMS[next_team_a].get("venue", "")
+                        new_cycle = self.db.start_new_cycle(
+                            match_id, team_a=next_team_a, team_b=next_team_b, title=next_title
+                        )
                         await self.ws_hub.publish(
                             match_id,
                             {
                                 "type": "cycle_reset",
                                 "match_id": match_id,
                                 "cycle": new_cycle,
-                                "message": "New live match cycle started!",
+                                "team_a": next_team_a,
+                                "team_b": next_team_b,
+                                "title": next_title,
+                                "venue": next_venue,
+                                "message": f"Next live fixture: {next_title}!",
                             },
                         )
                         return True
@@ -227,8 +244,37 @@ class MatchSimulator:
             # 1) Broadcast ball immediately — NEVER block on AI commentary!
             await self.ws_hub.publish(match_id, saved)
 
-            # 2) Spawn async non-blocking 1-line AI commentary
-            self._spawn_bg(self._generate_and_broadcast_commentary(match_id, saved))
+            # 2) Build rich verified post-ball context & spawn async non-blocking commentary
+            updated_inn_balls = current_balls + [saved]
+            post_card = build_innings_scorecard(
+                updated_inn_balls, batting_team, bowling_team, max_overs, target=target_val
+            )
+            batter_stats = next((b for b in post_card["batters"] if b["name"] == batter), None)
+            bowler_stats = next((bw for bw in post_card["bowlers"] if bw["name"] == bowler), None)
+            comm_payload = {
+                **saved,
+                "batting_team": batting_team,
+                "batting_team_name": TEAMS[batting_team]["name"],
+                "bowling_team_name": TEAMS[bowling_team]["name"],
+                "venue": TEAMS[team_a].get("venue", ""),
+                "max_overs": max_overs,
+                "target": target_val,
+                "runs_needed": post_card["runs_needed"],
+                "balls_remaining": post_card["balls_remaining"],
+                "required_rate": post_card["required_rate"],
+                "batter_runs_after": batter_stats["runs"] if batter_stats else batter_runs,
+                "batter_balls_after": batter_stats["balls"] if batter_stats else (1 if legal else 0),
+                "batter_fours_after": batter_stats["fours"] if batter_stats else 0,
+                "batter_sixes_after": batter_stats["sixes"] if batter_stats else 0,
+                "bowler_overs": bowler_stats["overs"] if bowler_stats else ("0.1" if legal else "0.0"),
+                "bowler_runs": bowler_stats["runs"] if bowler_stats else total_runs,
+                "bowler_wickets": bowler_stats["wickets"] if bowler_stats else (1 if is_wicket else 0),
+                "is_powerplay": over_num <= 2,
+                "is_last_over": over_num == max_overs,
+                "team_fours": post_card["fours"],
+                "team_sixes": post_card["sixes"],
+            }
+            self._spawn_bg(self._generate_and_broadcast_commentary(match_id, comm_payload))
 
             # 3) If wicket, fire Web Push notification asynchronously (Bonus)
             if is_wicket:

@@ -71,7 +71,20 @@ const state = {
   fixtureSearch: "",
   playerTeam: "ALL",
   playerSearch: "",
+  tableGroup: "ALL",
+  simSpeed: 3,
 };
+
+function teamMeta(code) {
+  const fromApi = state.platform?.squads?.[code];
+  if (fromApi) return fromApi;
+  if (SQUADS[code]) return { ...SQUADS[code], soft_bg: code === "MUM" ? "#e0ecff" : "#ddf1e5", text_color: code === "MUM" ? "#1e40af" : "#167a55", color: code === "MUM" ? "#1d4ed8" : "#167a55" };
+  return { name: code || "TBD", city: "", venue: "", group: "", color: "#69766f", soft_bg: "#eef1ed", text_color: "#203a30", batters: [], bowlers: [] };
+}
+
+function teamShort(nameOrCode) {
+  return String(nameOrCode || "").split(" ")[0] || "TBD";
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -164,30 +177,32 @@ function ballBadgeInfo(b) {
 }
 
 function computeWinProbability(sc) {
-  if (!sc) return { blr: 50, mum: 50 };
+  if (!sc) return { a: 50, b: 50 };
+  const nameA = sc.team_a_name || sc.team_a || "Team A";
+  const nameB = sc.team_b_name || sc.team_b || "Team B";
   if (sc.result) {
-    if (sc.result.includes("Bengaluru")) return { blr: 100, mum: 0 };
-    if (sc.result.includes("Mumbai")) return { blr: 0, mum: 100 };
-    return { blr: 50, mum: 50 };
+    if (sc.result.includes(nameA)) return { a: 100, b: 0 };
+    if (sc.result.includes(nameB)) return { a: 0, b: 100 };
+    return { a: 50, b: 50 };
   }
   const cur = sc.current_score;
   if (sc.current_innings === 1) {
     const oversDone = Math.max(0.16, parseFloat(cur.overs) || 0.16);
     const rateDelta = (cur.run_rate - 9.0) * Math.min(1, oversDone / 2);
     const wktPenalty = cur.wickets * 5.2;
-    const blr = Math.max(18, Math.min(84, Math.round(50 + rateDelta * 4.2 - wktPenalty)));
-    return { blr, mum: 100 - blr };
+    const a = Math.max(18, Math.min(84, Math.round(50 + rateDelta * 4.2 - wktPenalty)));
+    return { a, b: 100 - a };
   }
   if (cur.target != null) {
     const rrr = cur.required_rate ?? 0;
     const wktsInHand = 10 - cur.wickets;
-    let mum = 50 + (cur.run_rate - rrr) * 5.5 + (wktsInHand - 5) * 3.8;
-    if ((cur.runs_needed ?? 1) <= 0) mum = 99;
-    else if ((cur.balls_remaining ?? 1) <= 0) mum = 1;
-    mum = Math.max(4, Math.min(96, Math.round(mum)));
-    return { blr: 100 - mum, mum };
+    let b = 50 + (cur.run_rate - rrr) * 5.5 + (wktsInHand - 5) * 3.8;
+    if ((cur.runs_needed ?? 1) <= 0) b = 99;
+    else if ((cur.balls_remaining ?? 1) <= 0) b = 1;
+    b = Math.max(4, Math.min(96, Math.round(b)));
+    return { a: 100 - b, b };
   }
-  return { blr: 50, mum: 50 };
+  return { a: 50, b: 50 };
 }
 
 /* ---------------- Rendering ---------------- */
@@ -209,16 +224,23 @@ function renderAuthUI() {
 }
 
 function renderPlayingXI() {
-  $("xi-body").innerHTML = Object.entries(SQUADS)
-    .map(
-      ([code, squad]) => `
+  const sc = state.scorecard;
+  const codeA = sc?.team_a || "BLR";
+  const codeB = sc?.team_b || "MUM";
+  const pair = [codeA, codeB];
+  $("xi-body").innerHTML = pair
+    .map((code) => {
+      const meta = teamMeta(code);
+      const bowlersSet = new Set(meta.bowlers || []);
+      const names = meta.batters || (meta.players || []).map(([n]) => n);
+      return `
       <div>
-        <div class="section-label">${escapeHtml(squad.name)} (${escapeHtml(code)})</div>
+        <div class="section-label">${escapeHtml(meta.name)} (${escapeHtml(code)}) · Group ${escapeHtml(meta.group || "—")}</div>
         <ul class="xi-list">
-          ${squad.players.map(([name, role]) => `<li><strong>${escapeHtml(name)}</strong><span class="xi-role">${escapeHtml(role)}</span></li>`).join("")}
+          ${names.map((name, idx) => `<li><strong>${escapeHtml(name)}</strong><span class="xi-role">${idx === 0 ? "Captain / Batter" : bowlersSet.has(name) ? "Bowler / All-Rounder" : "Batter"}</span></li>`).join("")}
         </ul>
-      </div>`
-    )
+      </div>`;
+    })
     .join("");
 }
 
@@ -226,7 +248,7 @@ function renderMatchStrip() {
   const strip = $("match-strip");
   const fixtures = state.platform?.fixtures || [];
   if (!fixtures.length) return;
-  const order = { live: 0, upcoming: 1, past: 2 };
+  const order = { live: 0, upcoming: 1, playoffs: 2, past: 3 };
   const sorted = [...fixtures].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
   const sc = state.scorecard;
 
@@ -234,7 +256,7 @@ function renderMatchStrip() {
     .map((f) => {
       const isLive = f.status === "live";
       const badgeCls = isLive ? "live" : f.status === "past" ? "final" : "upcoming";
-      const metaLabel = isLive ? "LIVE" : f.status === "past" ? "FINAL" : f.date_label;
+      const metaLabel = isLive ? "LIVE" : f.status === "past" ? "FINAL" : f.status === "playoffs" ? "PLAYOFF" : f.date_label;
       let scoreA = f.score_a || "";
       let scoreB = f.score_b || "";
       let summary = f.summary;
@@ -246,6 +268,8 @@ function renderMatchStrip() {
           ? `Need ${sc.current_score.runs_needed} in ${sc.current_score.balls_remaining}b`
           : `Inn ${sc.current_innings} · CRR ${Number(sc.current_score?.run_rate || 0).toFixed(2)}`);
       }
+      const ma = teamMeta(f.team_a);
+      const mb = teamMeta(f.team_b);
 
       return `
         <button type="button" class="gs-match-card ${isLive ? "active" : ""}" data-jump-fixture="${escapeHtml(f.status)}" title="${escapeHtml(summary)}">
@@ -254,11 +278,11 @@ function renderMatchStrip() {
             <span class="gs-mc-format">${escapeHtml(f.format || "T20")}</span>
           </div>
           <div class="gs-mc-row">
-            <span class="gs-mc-team"><span class="gs-mc-code ${f.team_a === "MUM" ? "mum" : ""}">${escapeHtml(f.team_a)}</span><span class="gs-mc-name">${escapeHtml(f.team_a_name)}</span></span>
+            <span class="gs-mc-team"><span class="gs-mc-code" style="background:${escapeHtml(ma.soft_bg)};color:${escapeHtml(ma.text_color)};">${escapeHtml(f.team_a)}</span><span class="gs-mc-name">${escapeHtml(f.team_a_name)}</span></span>
             <span class="gs-mc-score tabular">${escapeHtml(scoreA || "—")}</span>
           </div>
           <div class="gs-mc-row">
-            <span class="gs-mc-team"><span class="gs-mc-code ${f.team_b === "MUM" ? "mum" : ""}">${escapeHtml(f.team_b)}</span><span class="gs-mc-name">${escapeHtml(f.team_b_name)}</span></span>
+            <span class="gs-mc-team"><span class="gs-mc-code" style="background:${escapeHtml(mb.soft_bg)};color:${escapeHtml(mb.text_color)};">${escapeHtml(f.team_b)}</span><span class="gs-mc-name">${escapeHtml(f.team_b_name)}</span></span>
             <span class="gs-mc-score tabular">${escapeHtml(scoreB || "—")}</span>
           </div>
           <div class="gs-mc-foot">${escapeHtml(summary)}</div>
@@ -298,7 +322,7 @@ function setPlatformPage(page) {
 }
 
 function fixtureCardHtml(f) {
-  const badgeText = f.status === "live" ? "Live" : f.status === "upcoming" ? "Upcoming" : "Final";
+  const badgeText = f.status === "live" ? "Live" : f.status === "playoffs" ? "Playoff" : f.status === "upcoming" ? "Upcoming" : "Final";
   const badgeCls = f.status === "live" ? "live" : "upcoming";
   const sc = state.scorecard;
   let scoreA = f.score_a || "—";
@@ -309,6 +333,8 @@ function fixtureCardHtml(f) {
     scoreB = sc.innings_2 ? `${sc.innings_2.runs}/${sc.innings_2.wickets} (${sc.innings_2.overs})` : "Yet to bat";
     summary = sc.result || (sc.current_score?.target != null ? `Target ${sc.current_score.target} · Need ${sc.current_score.runs_needed} from ${sc.current_score.balls_remaining}b` : `Live · CRR ${Number(sc.current_score?.run_rate || 0).toFixed(2)}`);
   }
+  const ma = teamMeta(f.team_a);
+  const mb = teamMeta(f.team_b);
   return `
     <article class="fixture-card ${f.status === "live" ? "is-live" : ""}">
       <div class="fixture-meta">
@@ -317,11 +343,11 @@ function fixtureCardHtml(f) {
       </div>
       <div>
         <div class="fixture-team-row">
-          <span class="fixture-team-left"><span class="fixture-code">${escapeHtml(f.team_a)}</span><span>${escapeHtml(f.team_a_name)}</span></span>
+          <span class="fixture-team-left"><span class="fixture-code" style="background:${escapeHtml(ma.soft_bg)};color:${escapeHtml(ma.text_color)};">${escapeHtml(f.team_a)}</span><span>${escapeHtml(f.team_a_name)}</span></span>
           <span class="tabular">${escapeHtml(scoreA)}</span>
         </div>
         <div class="fixture-team-row" style="margin-top:8px;">
-          <span class="fixture-team-left"><span class="fixture-code">${escapeHtml(f.team_b)}</span><span>${escapeHtml(f.team_b_name)}</span></span>
+          <span class="fixture-team-left"><span class="fixture-code" style="background:${escapeHtml(mb.soft_bg)};color:${escapeHtml(mb.text_color)};">${escapeHtml(f.team_b)}</span><span>${escapeHtml(f.team_b_name)}</span></span>
           <span class="tabular">${escapeHtml(scoreB)}</span>
         </div>
       </div>
@@ -349,8 +375,9 @@ function renderFixtures() {
   if (state.fixtureFilter === "all" && !q) {
     const groups = [
       ["live", "Live Now"],
-      ["upcoming", "Upcoming"],
-      ["past", "Recent Results"],
+      ["playoffs", "Playoffs"],
+      ["upcoming", "Upcoming League"],
+      ["past", "Completed Results"],
     ];
     grid.innerHTML = groups
       .map(([st, label]) => {
@@ -367,7 +394,8 @@ function renderFixtures() {
 
 function renderPointsTable() {
   const box = $("points-table-body");
-  const rows = state.platform?.points_table || [];
+  const allRows = state.platform?.points_table || [];
+  const rows = state.tableGroup === "ALL" ? allRows : allRows.filter((t) => t.group === state.tableGroup);
   if (!rows.length) { box.innerHTML = '<div class="empty-state">Standings loading…</div>'; return; }
   box.innerHTML = `
     <table class="data-table">
@@ -375,6 +403,7 @@ function renderPointsTable() {
         <tr>
           <th class="num">#</th>
           <th>Team</th>
+          <th>Grp</th>
           <th class="num">P</th>
           <th class="num">W</th>
           <th class="num">L</th>
@@ -386,11 +415,14 @@ function renderPointsTable() {
       </thead>
       <tbody>
         ${rows
-          .map(
-            (t, i) => `
-          <tr>
+          .map((t, i) => {
+            const cutClass = state.tableGroup === "ALL" && i === 3 ? "q-cutoff" : "";
+            const ma = teamMeta(t.code);
+            return `
+          <tr class="${cutClass}">
             <td class="num">${i + 1}</td>
-            <td>${t.qualified ? '<span class="q-dot" title="Qualification spot"></span>' : ""}<strong>${escapeHtml(t.name)}</strong> <span style="color:var(--sage);font-size:12px;">(${escapeHtml(t.code)})</span></td>
+            <td>${t.qualified ? '<span class="q-dot" title="Qualified for Playoffs"></span>' : ""}<span class="gs-mc-code" style="margin-right:6px;background:${escapeHtml(ma.soft_bg)};color:${escapeHtml(ma.text_color)};">${escapeHtml(t.code)}</span><strong>${escapeHtml(t.name)}</strong>${t.playoff_slot ? `<span class="slot-chip">${escapeHtml(t.playoff_slot)}</span>` : ""}</td>
+            <td><span class="grp-badge">${escapeHtml(t.group || "—")}</span></td>
             <td class="num">${t.matches}</td>
             <td class="num">${t.won}</td>
             <td class="num">${t.lost}</td>
@@ -398,11 +430,50 @@ function renderPointsTable() {
             <td class="num">${escapeHtml(t.nrr)}</td>
             <td class="num"><strong>${t.points}</strong></td>
             <td><span class="form-pills">${(t.form || []).map((f) => `<span class="form-pill ${f}">${f}</span>`).join("")}</span></td>
-          </tr>`
-          )
+          </tr>`;
+          })
           .join("")}
       </tbody>
     </table>`;
+
+  const poBox = $("playoffs-grid");
+  const po = state.platform?.playoffs || [];
+  poBox.innerHTML = po
+    .map((m) => {
+      const ma = teamMeta(m.team_a);
+      const mb = teamMeta(m.team_b);
+      return `
+      <article class="playoff-card ${m.id === "final" ? "is-final" : ""}">
+        <div class="playoff-head">
+          <span class="playoff-stage">${escapeHtml(m.stage)}</span>
+          <span class="status-badge upcoming">${escapeHtml(m.date_label.split("·")[0].trim())}</span>
+        </div>
+        <div class="playoff-sub">${escapeHtml(m.subtitle)}</div>
+        <div class="playoff-teams">
+          <div class="playoff-team"><span class="gs-mc-code" style="background:${escapeHtml(ma.soft_bg)};color:${escapeHtml(ma.text_color)};">${escapeHtml(m.team_a)}</span><span>${escapeHtml(m.team_a_name)}</span></div>
+          <div class="playoff-team"><span class="gs-mc-code" style="background:${escapeHtml(mb.soft_bg)};color:${escapeHtml(mb.text_color)};">${escapeHtml(m.team_b)}</span><span>${escapeHtml(m.team_b_name)}</span></div>
+        </div>
+        <div class="playoff-foot">${escapeHtml(m.venue)} · ${escapeHtml(m.date_label)}</div>
+      </article>`;
+    })
+    .join("");
+}
+
+function renderPlayerTeamPills() {
+  const wrap = $("player-team-pills");
+  if (!wrap) return;
+  const codes = (state.platform?.teams || []).map((t) => t.code);
+  const allCodes = ["ALL", ...codes];
+  wrap.innerHTML = allCodes
+    .map((c) => `<button type="button" class="filter-pill ${state.playerTeam === c ? "active" : ""}" data-player-team="${escapeHtml(c)}">${c === "ALL" ? "All 10" : escapeHtml(c)}</button>`)
+    .join("");
+  wrap.querySelectorAll("[data-player-team]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.playerTeam = btn.dataset.playerTeam;
+      wrap.querySelectorAll("[data-player-team]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderPlayersAndStats();
+    });
+  });
 }
 
 function renderPlayersAndStats() {
@@ -423,6 +494,22 @@ function renderPlayersAndStats() {
         .join("")}</tbody></table>`
     : '<div class="empty-state">Waiting for live bowling stats…</div>';
 
+  const orange = p.orange_cap || [];
+  $("orange-cap-body").innerHTML = orange.length
+    ? `<table class="data-table"><thead><tr><th>#</th><th>Batter</th><th>Team</th><th class="num">Runs</th><th class="num">SR</th><th class="num">HS</th></tr></thead><tbody>${orange
+        .map((pl, i) => `<tr><td class="num">${i + 1}</td><td><strong>${escapeHtml(pl.name)}</strong></td><td>${escapeHtml(pl.team)}</td><td class="num"><strong>${pl.runs}</strong></td><td class="num">${pl.sr}</td><td class="num">${escapeHtml(pl.hs)}</td></tr>`)
+        .join("")}</tbody></table>`
+    : '<div class="empty-state">No data yet.</div>';
+
+  const purple = p.purple_cap || [];
+  $("purple-cap-body").innerHTML = purple.length
+    ? `<table class="data-table"><thead><tr><th>#</th><th>Bowler</th><th>Team</th><th class="num">Wkts</th><th class="num">Econ</th></tr></thead><tbody>${purple
+        .map((pl, i) => `<tr><td class="num">${i + 1}</td><td><strong>${escapeHtml(pl.name)}</strong></td><td>${escapeHtml(pl.team)}</td><td class="num"><strong>${pl.wickets}</strong></td><td class="num">${pl.econ}</td></tr>`)
+        .join("")}</tbody></table>`
+    : '<div class="empty-state">No data yet.</div>';
+
+  renderPlayerTeamPills();
+
   const q = state.playerSearch.trim().toLowerCase();
   const list = (p.players || []).filter((pl) => {
     if (state.playerTeam !== "ALL" && pl.team !== state.playerTeam) return false;
@@ -440,14 +527,15 @@ function renderTeamsAndReports() {
   const p = state.platform;
   if (!p) return;
   $("teams-grid").innerHTML = (p.teams || [])
-    .map(
-      (t) => `
+    .map((t) => {
+      const ma = teamMeta(t.code);
+      return `
       <article class="team-profile-card">
         <div class="team-profile-head">
-          <div class="team-crest ${t.code === "MUM" ? "mum" : ""}">${escapeHtml(t.code)}</div>
-          <div>
+          <div class="team-crest" style="background:${escapeHtml(ma.soft_bg)};color:${escapeHtml(ma.text_color)};border-color:${escapeHtml(ma.color)}44;">${escapeHtml(t.code)}</div>
+          <div style="min-width:0;">
             <div style="font-size:16px;font-weight:600;color:var(--forest);">${escapeHtml(t.name)}</div>
-            <div style="font-size:12px;color:var(--sage);">${escapeHtml(t.venue)}, ${escapeHtml(t.city)}</div>
+            <div style="font-size:12px;color:var(--sage);">${escapeHtml(t.venue)}, ${escapeHtml(t.city)} · Group ${escapeHtml(t.group || "—")}</div>
           </div>
         </div>
         <div class="team-profile-meta">
@@ -460,8 +548,8 @@ function renderTeamsAndReports() {
           <span>Recent Form</span>
           <span class="form-pills">${(t.form || []).map((f) => `<span class="form-pill ${f}">${f}</span>`).join("")}</span>
         </div>
-      </article>`
-    )
+      </article>`;
+    })
     .join("");
 
   $("reports-grid").innerHTML = (p.reports || [])
@@ -479,38 +567,56 @@ function renderTeamsAndReports() {
 
 function renderScoreboard(sc) {
   if (!sc) return;
-  $("match-title").textContent = sc.title || "Bengaluru Blasters vs Mumbai Titans";
+  const codeA = sc.team_a || "BLR";
+  const codeB = sc.team_b || "MUM";
+  const metaA = teamMeta(codeA);
+  const metaB = teamMeta(codeB);
+  const nameA = sc.team_a_name || metaA.name;
+  const nameB = sc.team_b_name || metaB.name;
+
+  $("match-title").textContent = sc.title || `${nameA} vs ${nameB}`;
+  $("match-venue-meta").textContent = `${sc.venue || metaA.venue || "League Venue"} · Cycle #${sc.cycle || 1} · T${sc.max_overs || 6}`;
   const cur = sc.current_score;
   const inn1 = sc.innings_1;
   const inn2 = sc.innings_2;
   const isInn2 = sc.current_innings === 2 && Boolean(inn2);
 
-  // Symmetrical Google Sports dual-team header
-  const blrScoreEl = $("duel-blr-score");
-  const blrOversEl = $("duel-blr-overs");
-  const mumScoreEl = $("duel-mum-score");
-  const mumOversEl = $("duel-mum-overs");
+  // Dynamic team crests & names across all 10 teams
+  const crestA = $("duel-a-crest");
+  crestA.textContent = codeA;
+  crestA.style.background = sc.team_a_soft_bg || metaA.soft_bg;
+  crestA.style.color = sc.team_a_text_color || metaA.text_color;
+  crestA.style.borderColor = `${sc.team_a_color || metaA.color}55`;
+  $("duel-a-name").textContent = teamShort(nameA);
 
-  const blrTxt = inn1 ? `${inn1.runs}/${inn1.wickets}` : "0/0";
-  const blrOvTxt = inn1 ? `(${inn1.overs} ov)` : "(0.0 ov)";
-  const mumTxt = inn2 ? `${inn2.runs}/${inn2.wickets}` : "Yet to bat";
-  const mumOvTxt = inn2 ? `(${inn2.overs} ov)` : "";
+  const crestB = $("duel-b-crest");
+  crestB.textContent = codeB;
+  crestB.style.background = sc.team_b_soft_bg || metaB.soft_bg;
+  crestB.style.color = sc.team_b_text_color || metaB.text_color;
+  crestB.style.borderColor = `${sc.team_b_color || metaB.color}55`;
+  $("duel-b-name").textContent = teamShort(nameB);
 
-  blrScoreEl.textContent = blrTxt;
-  blrOversEl.textContent = blrOvTxt;
-  blrScoreEl.classList.toggle("muted", Boolean(isInn2 && !sc.result));
-  mumScoreEl.textContent = mumTxt;
-  mumOversEl.innerHTML = mumOvTxt ? escapeHtml(mumOvTxt) : "&nbsp;";
-  mumScoreEl.classList.toggle("muted", !inn2);
+  // Symmetrical Google Sports dual-team scoreboard
+  const scoreAEl = $("duel-a-score");
+  const oversAEl = $("duel-a-overs");
+  const scoreBEl = $("duel-b-score");
+  const oversBEl = $("duel-b-overs");
 
-  $("duel-blr-card").classList.toggle("is-batting", !isInn2 && !sc.result);
-  $("duel-mum-card").classList.toggle("is-batting", isInn2 && !sc.result);
-  $("duel-blr-flag").textContent = sc.result ? "1st Inn" : (!isInn2 ? "Batting" : "Bowling");
-  $("duel-mum-flag").textContent = sc.result ? "2nd Inn" : (isInn2 ? "Batting" : "Bowling");
+  scoreAEl.textContent = inn1 ? `${inn1.runs}/${inn1.wickets}` : "0/0";
+  oversAEl.textContent = inn1 ? `(${inn1.overs} ov)` : "(0.0 ov)";
+  scoreAEl.classList.toggle("muted", Boolean(isInn2 && !sc.result));
+  scoreBEl.textContent = inn2 ? `${inn2.runs}/${inn2.wickets}` : "Yet to bat";
+  oversBEl.innerHTML = inn2 ? escapeHtml(`(${inn2.overs} ov)`) : "&nbsp;";
+  scoreBEl.classList.toggle("muted", !inn2);
 
-  const nextKey = `${cur.team}:${cur.runs}/${cur.wickets}`;
+  $("duel-a-card").classList.toggle("is-batting", !isInn2 && !sc.result);
+  $("duel-b-card").classList.toggle("is-batting", isInn2 && !sc.result);
+  $("duel-a-flag").textContent = sc.result ? "1st Inn" : (!isInn2 ? "Batting" : "Bowling");
+  $("duel-b-flag").textContent = sc.result ? "2nd Inn" : (isInn2 ? "Batting" : "Bowling");
+
+  const nextKey = `${sc.cycle}:${cur.team}:${cur.runs}/${cur.wickets}`;
   if (state.lastScoreKey && state.lastScoreKey !== nextKey) {
-    const activeEl = cur.team === "MUM" ? mumScoreEl : blrScoreEl;
+    const activeEl = cur.team === codeB ? scoreBEl : scoreAEl;
     activeEl.classList.remove("score-updated");
     void activeEl.offsetWidth;
     activeEl.classList.add("score-updated");
@@ -544,14 +650,20 @@ function renderScoreboard(sc) {
   } else {
     rrrBox.hidden = true;
     chaseBar.hidden = false;
-    chaseBar.textContent = `${cur.team_name || "Bengaluru Blasters"} batting first`;
+    chaseBar.textContent = `${cur.team_name || nameA} batting first`;
   }
 
   const wp = computeWinProbability(sc);
-  $("wp-blr-pct").textContent = `${wp.blr}%`;
-  $("wp-mum-pct").textContent = `${wp.mum}%`;
-  $("wp-blr-bar").style.width = `${wp.blr}%`;
-  $("wp-mum-bar").style.width = `${wp.mum}%`;
+  $("wp-a-name").textContent = teamShort(nameA);
+  $("wp-b-name").textContent = teamShort(nameB);
+  $("wp-a-pct").textContent = `${wp.a}%`;
+  $("wp-b-pct").textContent = `${wp.b}%`;
+  $("wp-a-bar").style.width = `${wp.a}%`;
+  $("wp-a-bar").style.background = sc.team_a_color || metaA.color;
+  $("wp-b-bar").style.width = `${wp.b}%`;
+  $("wp-b-bar").style.background = sc.team_b_color || metaB.color;
+
+  renderPlayingXI();
 
   // Google Sports compact 2-part active crease mini-table
   const activeInn = isInn2 ? inn2 : inn1;
@@ -662,8 +774,9 @@ function renderScorecardTable() {
     : "No wickets fallen";
 
   const battedSet = new Set(inn.batters.map((b) => b.name));
-  const squadKey = inn.batting_team === "MUM" ? "MUM" : "BLR";
-  const didNotBat = (SQUADS[squadKey]?.players || []).map(([n]) => n).filter((n) => !battedSet.has(n));
+  const sqMeta = teamMeta(inn.batting_team);
+  const fullSquad = sqMeta.batters || (sqMeta.players || []).map(([n]) => n);
+  const didNotBat = fullSquad.filter((n) => !battedSet.has(n));
 
   $("scorecard-body").innerHTML = `
     <div class="section-label">${escapeHtml(inn.batting_team_name)} Innings · ${inn.runs}/${inn.wickets} (${escapeHtml(inn.overs)} ov)</div>
@@ -828,8 +941,8 @@ function renderGraphs(sc) {
         <div class="chart-title">
           <span>Worm Graph — Innings Progression</span>
           <span class="chart-legend">
-            <span><b style="color:#167a55">━</b> Bengaluru (BLR)</span>
-            ${p2.length > 1 ? `<span><b style="color:#203a30">━</b> Mumbai (MUM)</span>` : ""}
+            <span><b style="color:${escapeHtml(sc.team_a_color || "#167a55")}">━</b> ${escapeHtml(teamShort(sc.team_a_name || sc.team_a))} (${escapeHtml(sc.team_a || "A")})</span>
+            ${p2.length > 1 ? `<span><b style="color:${escapeHtml(sc.team_b_color || "#203a30")}">━</b> ${escapeHtml(teamShort(sc.team_b_name || sc.team_b))} (${escapeHtml(sc.team_b || "B")})</span>` : ""}
           </span>
         </div>
         <p class="chart-caption">Cumulative runs over ${maxOvers} overs comparing scoring momentum.</p>
@@ -1164,7 +1277,7 @@ function connectWS() {
     if (msg.type === "cycle_reset") {
       state.balls = []; state.summaries = []; state.selectedInnings = 1;
       renderFeed(); renderSummaries(); refreshMatchDetail(); loadMatches(); loadMyPredictions();
-      toast("New match cycle started.");
+      toast(msg.message || "Next live match started!", "info", 5000);
       return;
     }
 
@@ -1273,14 +1386,16 @@ function wireEvents() {
     renderFixtures();
   });
 
-  // Players filter & search
-  document.querySelectorAll("[data-player-team]").forEach((btn) => {
+  // Points Table group filter
+  document.querySelectorAll("[data-table-group]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.playerTeam = btn.dataset.playerTeam;
-      document.querySelectorAll("[data-player-team]").forEach((b) => b.classList.toggle("active", b === btn));
-      renderPlayersAndStats();
+      state.tableGroup = btn.dataset.tableGroup;
+      document.querySelectorAll("[data-table-group]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderPointsTable();
     });
   });
+
+  // Players search (team pills are rendered dynamically from all 10 teams)
   $("player-search").addEventListener("input", (e) => {
     state.playerSearch = e.target.value;
     renderPlayersAndStats();
@@ -1484,6 +1599,18 @@ function wireEvents() {
     setConnStatus("reconnecting", `Paused #${prevSeq}`);
     state.ws.onclose = null; state.ws.close(); state.ws = null;
     setTimeout(() => connectWS(), 3500);
+  });
+
+  document.querySelectorAll("[data-speed]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const sec = Number(btn.dataset.speed);
+      try {
+        await apiFetch(`/api/matches/${MATCH_ID}/simulate`, { method: "POST", body: JSON.stringify({ action: "set_speed", interval_sec: sec }) });
+        state.simSpeed = sec;
+        document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", b === btn));
+        toast(`Ball cadence set to ${sec}s per delivery.`);
+      } catch (err) { toast(err.message, "warn"); }
+    });
   });
 
   document.querySelectorAll("[data-sim]").forEach((btn) => {

@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=14" />
-  <link rel="stylesheet" href="/static/animations.css?v=14" />
+  <link rel="stylesheet" href="/static/styles.css?v=15" />
+  <link rel="stylesheet" href="/static/animations.css?v=15" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to live scoreboard</a>
@@ -63,7 +63,7 @@
     <div class="platform-nav-inner">
       <div class="gs-series-id" aria-hidden="true">
         <span class="gs-trophy-dot"></span>
-        <span>Premier Showcase 2026</span>
+        <span>Premier League 2026 · 10 Teams</span>
       </div>
       <div class="gs-nav-pills" role="tablist">
         <button type="button" class="pnav-btn active" data-page="centre" role="tab" aria-selected="true">Match Centre</button>
@@ -86,9 +86,9 @@
       <div class="gs-hero-top">
         <div class="gs-kicker-left">
           <span id="match-status-badge" class="status-badge live">Live</span>
-          <span id="match-title" class="gs-match-kicker">Bengaluru Blasters vs Mumbai Titans</span>
+          <span id="match-title" class="gs-match-kicker">Loading live fixture…</span>
           <span class="gs-sep" aria-hidden="true">·</span>
-          <span class="gs-submeta">Match 1 · T6 Exhibition</span>
+          <span id="match-venue-meta" class="gs-submeta">T6 League · Always-live demo</span>
         </div>
         <div class="hero-meta tabular mono">
           <span id="viewers-count">0 watching</span>
@@ -97,19 +97,19 @@
         </div>
       </div>
 
-      <!-- Symmetrical Team vs Team Scoreboard -->
+      <!-- Symmetrical Team vs Team Scoreboard (dynamic across all 10 teams) -->
       <div class="gs-duel-grid" aria-live="polite">
-        <div id="duel-blr-card" class="gs-team-block gs-team-left is-batting">
+        <div id="duel-a-card" class="gs-team-block gs-team-left is-batting">
           <div class="gs-team-identity">
-            <div class="gs-crest-circle blr">BLR</div>
+            <div id="duel-a-crest" class="gs-crest-circle">BLR</div>
             <div>
-              <div class="gs-team-name">Bengaluru</div>
-              <div id="duel-blr-flag" class="gs-team-flag">Batting</div>
+              <div id="duel-a-name" class="gs-team-name">Bengaluru</div>
+              <div id="duel-a-flag" class="gs-team-flag">Batting</div>
             </div>
           </div>
           <div class="gs-score-col tabular">
-            <div id="duel-blr-score" class="gs-score-big">0/0</div>
-            <div id="duel-blr-overs" class="gs-overs">(0.0 ov)</div>
+            <div id="duel-a-score" class="gs-score-big">0/0</div>
+            <div id="duel-a-overs" class="gs-overs">(0.0 ov)</div>
           </div>
         </div>
 
@@ -122,17 +122,17 @@
           </div>
         </div>
 
-        <div id="duel-mum-card" class="gs-team-block gs-team-right">
+        <div id="duel-b-card" class="gs-team-block gs-team-right">
           <div class="gs-score-col tabular">
-            <div id="duel-mum-score" class="gs-score-big muted">Yet to bat</div>
-            <div id="duel-mum-overs" class="gs-overs">&nbsp;</div>
+            <div id="duel-b-score" class="gs-score-big muted">Yet to bat</div>
+            <div id="duel-b-overs" class="gs-overs">&nbsp;</div>
           </div>
           <div class="gs-team-identity">
             <div class="gs-align-right">
-              <div class="gs-team-name">Mumbai</div>
-              <div id="duel-mum-flag" class="gs-team-flag">Bowling</div>
+              <div id="duel-b-name" class="gs-team-name">Mumbai</div>
+              <div id="duel-b-flag" class="gs-team-flag">Bowling</div>
             </div>
-            <div class="gs-crest-circle mum">MUM</div>
+            <div id="duel-b-crest" class="gs-crest-circle mum">MUM</div>
           </div>
         </div>
       </div>
@@ -142,13 +142,13 @@
       <!-- Win Probability Proportion Bar -->
       <div class="winprob-wrap" aria-label="Estimated win probability from live match state">
         <div class="winprob-labels tabular">
-          <span class="blr">Bengaluru <strong id="wp-blr-pct">50%</strong></span>
+          <span class="blr"><span id="wp-a-name">Bengaluru</span> <strong id="wp-a-pct">50%</strong></span>
           <span>Win probability</span>
-          <span class="mum"><strong id="wp-mum-pct">50%</strong> Mumbai</span>
+          <span class="mum"><strong id="wp-b-pct">50%</strong> <span id="wp-b-name">Mumbai</span></span>
         </div>
         <div class="winprob-track">
-          <div id="wp-blr-bar" class="winprob-blr" style="width:50%;"></div>
-          <div id="wp-mum-bar" class="winprob-mum" style="width:50%;"></div>
+          <div id="wp-a-bar" class="winprob-blr" style="width:50%;"></div>
+          <div id="wp-b-bar" class="winprob-mum" style="width:50%;"></div>
         </div>
       </div>
 
@@ -175,7 +175,13 @@
       <button type="button" class="btn-sm" data-sim="wide">Wide</button>
       <button type="button" class="btn-sm" data-sim="no-ball">No-ball</button>
       <button type="button" class="btn-sm" data-sim="toggle" id="sim-toggle-btn">Pause Auto</button>
-      <button type="button" class="btn-sm btn-ghost" data-sim="reset">New Cycle</button>
+      <span class="speed-group" aria-label="Ball delay speed">
+        <span class="speed-lbl">Pace</span>
+        <button type="button" class="btn-sm speed-btn active" data-speed="3">3s</button>
+        <button type="button" class="btn-sm speed-btn" data-speed="5">5s</button>
+        <button type="button" class="btn-sm speed-btn" data-speed="8">8s</button>
+      </span>
+      <button type="button" class="btn-sm btn-ghost" data-sim="reset" title="Rotate to the next matchup across all 10 teams">Next Match</button>
     </section>
 
     <!-- AI Innings Summary (G2) -->
@@ -328,6 +334,7 @@
           <button type="button" class="filter-pill active" data-fixture-filter="all">All</button>
           <button type="button" class="filter-pill" data-fixture-filter="live">Live</button>
           <button type="button" class="filter-pill" data-fixture-filter="upcoming">Upcoming</button>
+          <button type="button" class="filter-pill" data-fixture-filter="playoffs">Playoffs</button>
           <button type="button" class="filter-pill" data-fixture-filter="past">Past Results</button>
         </div>
         <input id="fixture-search" class="search-input" type="text" placeholder="Search team, venue or series…" aria-label="Search fixtures" />
@@ -335,31 +342,41 @@
       <div id="fixtures-grid" class="fixtures-grid"></div>
     </section>
 
-    <!-- ==================== PAGE 3: POINTS TABLE ==================== -->
-    <section id="page-table" class="page-view" aria-label="Tournament points table" hidden>
+    <!-- ==================== PAGE 3: POINTS TABLE & PLAYOFFS ==================== -->
+    <section id="page-table" class="page-view" aria-label="Tournament points table and playoffs" hidden>
       <div class="section-header">
         <div>
-          <h1>Points Table</h1>
-          <p>Premier Showcase 2026 standings ranked by points and Net Run Rate (NRR).</p>
+          <h1>Points Table &amp; Playoffs</h1>
+          <p>10-team league standings (Groups A &amp; B) ranked by points and Net Run Rate (NRR).</p>
         </div>
-        <span class="chip accent">Top 4 qualify for playoffs</span>
+        <span class="chip accent">Top 4 qualify · Q1 / Eliminator / Q2 / Final</span>
+      </div>
+      <div class="filter-toolbar">
+        <div class="filter-pills" role="group" aria-label="Filter standings by group">
+          <button type="button" class="filter-pill active" data-table-group="ALL">All 10 Teams</button>
+          <button type="button" class="filter-pill" data-table-group="A">Group A</button>
+          <button type="button" class="filter-pill" data-table-group="B">Group B</button>
+        </div>
       </div>
       <div class="stage-card">
         <div class="stage-pane">
           <div id="points-table-body" class="table-scroll"></div>
           <div style="font-size:12px;color:var(--sage);margin-top:12px;">
-            <span class="q-dot"></span>Qualification zone (Top 4) · <strong>W</strong> = Win (2 pts) · <strong>T</strong> = Tie (1 pt) · Showcase tournament standings.
+            <span class="q-dot"></span><strong>Top 4</strong> advance to Playoffs: <strong>#1 &amp; #2</strong> → Qualifier 1 · <strong>#3 &amp; #4</strong> → Eliminator · <strong>W</strong> = 2 pts · <strong>T</strong> = 1 pt.
           </div>
         </div>
       </div>
+
+      <div class="section-label" style="margin-top:24px;">Playoffs Bracket</div>
+      <div id="playoffs-grid" class="playoffs-grid"></div>
     </section>
 
     <!-- ==================== PAGE 4: PLAYERS & STATS ==================== -->
     <section id="page-players" class="page-view" aria-label="Player profiles and statistics" hidden>
       <div class="section-header">
         <div>
-          <h1>Players &amp; Statistics</h1>
-          <p>Live match leaders from the ongoing game alongside tournament career profiles.</p>
+          <h1>Stats, Caps &amp; Players</h1>
+          <p>Live match leaders, tournament Orange &amp; Purple Cap races, and all 10 franchise stars.</p>
         </div>
         <span class="chip accent">Live leaders auto-update</span>
       </div>
@@ -375,15 +392,24 @@
         </div>
       </div>
 
+      <div class="two-col-grid">
+        <div class="stat-leader-card cap-orange">
+          <h3><span>Orange Cap — Most Runs</span><span class="cap-badge orange">Orange Cap</span></h3>
+          <div id="orange-cap-body" class="table-scroll"></div>
+        </div>
+        <div class="stat-leader-card cap-purple">
+          <h3><span>Purple Cap — Most Wickets</span><span class="cap-badge purple">Purple Cap</span></h3>
+          <div id="purple-cap-body" class="table-scroll"></div>
+        </div>
+      </div>
+
       <div class="stage-card">
         <div class="stage-pane">
           <div class="filter-toolbar">
-            <h2 style="margin:0;font-size:18px;font-weight:600;">Player Career Directory</h2>
+            <h2 style="margin:0;font-size:18px;font-weight:600;">All 10 Teams — Player Directory</h2>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <div class="filter-pills" role="group" aria-label="Filter players by team">
+              <div id="player-team-pills" class="filter-pills" role="group" aria-label="Filter players by team">
                 <button type="button" class="filter-pill active" data-player-team="ALL">All</button>
-                <button type="button" class="filter-pill" data-player-team="BLR">BLR</button>
-                <button type="button" class="filter-pill" data-player-team="MUM">MUM</button>
               </div>
               <input id="player-search" class="search-input" type="text" placeholder="Search player or role…" aria-label="Search players" />
             </div>
@@ -398,9 +424,9 @@
       <div class="section-header">
         <div>
           <h1>Teams &amp; Match Reports</h1>
-          <p>Franchise profiles, home grounds, recent form, and editorial recaps.</p>
+          <p>All 10 franchise profiles, groups, home grounds, recent form, and editorial recaps.</p>
         </div>
-        <span class="chip">6 Teams</span>
+        <span class="chip accent">10 Franchises · Groups A &amp; B</span>
       </div>
       <div id="teams-grid" class="teams-grid"></div>
       <div class="section-label">Editorial Match Reports</div>
@@ -511,6 +537,6 @@
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="/static/app.js?v=14"></script>
+  <script type="module" src="/static/app.js?v=15"></script>
 </body>
 </html>
