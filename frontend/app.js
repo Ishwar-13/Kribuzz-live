@@ -4,7 +4,7 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=27";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=28";
 
 const tr = (key) => t(state?.prefs?.language || "en", key);
 
@@ -18,6 +18,7 @@ const DEFAULT_PREFS = {
   language: "en",
   favTeam: "",
   slideMsgs: true,
+  voiceComm: false,
 };
 
 const SQUADS = {
@@ -124,6 +125,7 @@ function applyPrefs() {
   if ($("pref-fav-team")) $("pref-fav-team").value = state.prefs.favTeam || "";
   if ($("pref-wicket-alerts")) $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled);
   if ($("pref-slide-msgs")) $("pref-slide-msgs").checked = state.prefs.slideMsgs !== false;
+  if ($("pref-voice-comm")) $("pref-voice-comm").checked = Boolean(state.prefs.voiceComm);
 }
 
 function setSettingsTab(tab) {
@@ -237,6 +239,43 @@ async function apiFetch(path, options = {}) {
     throw err;
   }
   return data;
+}
+
+let _audioCtx = null;
+function playBallChime(ball) {
+  if (!state?.prefs?.voiceComm) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!_audioCtx) _audioCtx = new AC();
+    if (_audioCtx.state === "suspended") _audioCtx.resume();
+    const now = _audioCtx.currentTime;
+    const osc = _audioCtx.createOscillator();
+    const gain = _audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(_audioCtx.destination);
+    if (ball.is_wicket) {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.35);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.start(now); osc.stop(now + 0.4);
+    } else if (Number(ball.batter_runs) >= 4) {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523, now);
+      osc.frequency.setValueAtTime(Number(ball.batter_runs) === 6 ? 784 : 659, now + 0.11);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.start(now); osc.stop(now + 0.34);
+    } else {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(440, now);
+      gain.gain.setValueAtTime(0.04, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.start(now); osc.stop(now + 0.14);
+    }
+  } catch { /* ignore */ }
 }
 
 function speakText(text) {
@@ -1329,7 +1368,14 @@ function connectWS() {
 
     if (msg.type === "commentary") {
       const target = state.balls.find((b) => b.seq === msg.seq);
-      if (target) { target.commentary = msg.commentary; renderFeed(); }
+      if (target) {
+        target.commentary = msg.commentary;
+        renderFeed();
+        if (!isReplaying && state.prefs.voiceComm) {
+          playBallChime(target);
+          setTimeout(() => speakText(msg.commentary), target.is_wicket || Number(target.batter_runs) >= 4 ? 280 : 120);
+        }
+      }
       return;
     }
 
@@ -1585,6 +1631,17 @@ function wireEvents() {
     savePrefs();
     if (!e.target.checked) $("toast-container").innerHTML = "";
     else toast("Slide messages turned on.", "info", 3000, true);
+  });
+  $("pref-voice-comm").addEventListener("change", (e) => {
+    state.prefs.voiceComm = e.target.checked;
+    savePrefs();
+    if (e.target.checked) {
+      speakText("Voice commentary is now turned on.");
+      toast("Voice commentary turned on.", "info", 3000, true);
+    } else {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      toast("Voice commentary turned off.", "info", 2500, true);
+    }
   });
 
   $("auth-open-btn").addEventListener("click", () => openAuthModal("login"));
