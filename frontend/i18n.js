@@ -72,7 +72,7 @@ export const TRANSLATIONS = {
     settingsTitle: "Settings",
     close: "Close",
     setAccount: "Account",
-    setPrefs: "Match Prefs",
+    setPrefs: "Preferences",
     setAlerts: "Alerts & Voice",
     setData: "Appearance",
     languageLabel: "App Language",

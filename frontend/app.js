@@ -4,7 +4,7 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=22";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=23";
 
 const tr = (key) => t(state?.prefs?.language || "en", key);
 
@@ -17,15 +17,6 @@ const PREFS_KEY = "krikbuzz_prefs_v1";
 const DEFAULT_PREFS = {
   language: "en",
   favTeam: "",
-  landingTab: "centre",
-  commentaryStyle: "detailed",
-  boundaryBanners: true,
-  overToasts: true,
-  voiceRate: 1.0,
-  textSize: "md",
-  compactTables: false,
-  smoothAnimations: true,
-  dataSaver: false,
 };
 
 const SQUADS = {
@@ -128,22 +119,8 @@ function applyLanguage(code) {
 }
 
 function applyPrefs() {
-  document.body.classList.toggle("compact-tables", Boolean(state.prefs.compactTables));
-  document.body.classList.toggle("reduce-motion", state.prefs.smoothAnimations === false);
-  document.body.classList.remove("text-sm", "text-lg");
-  if (state.prefs.textSize === "sm") document.body.classList.add("text-sm");
-  else if (state.prefs.textSize === "lg") document.body.classList.add("text-lg");
   applyLanguage(state.prefs.language || "en");
   if ($("pref-fav-team")) $("pref-fav-team").value = state.prefs.favTeam || "";
-  if ($("pref-landing-tab")) $("pref-landing-tab").value = state.prefs.landingTab || "centre";
-  if ($("pref-commentary-style")) $("pref-commentary-style").value = state.prefs.commentaryStyle || "detailed";
-  if ($("pref-boundary-banners")) $("pref-boundary-banners").checked = state.prefs.boundaryBanners !== false;
-  if ($("pref-over-toasts")) $("pref-over-toasts").checked = state.prefs.overToasts !== false;
-  if ($("pref-voice-rate")) $("pref-voice-rate").value = String(state.prefs.voiceRate || 1.0);
-  if ($("pref-text-size")) $("pref-text-size").value = state.prefs.textSize || "md";
-  if ($("pref-compact-tables")) $("pref-compact-tables").checked = Boolean(state.prefs.compactTables);
-  if ($("pref-smooth-animations")) $("pref-smooth-animations").checked = state.prefs.smoothAnimations !== false;
-  if ($("pref-data-saver")) $("pref-data-saver").checked = Boolean(state.prefs.dataSaver);
   if ($("pref-wicket-alerts")) $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled);
 }
 
@@ -153,7 +130,7 @@ function setSettingsTab(tab) {
     b.classList.toggle("active", active);
     b.setAttribute("aria-selected", String(active));
   });
-  ["account", "prefs", "alerts", "data"].forEach((id) => {
+  ["account", "prefs"].forEach((id) => {
     const pane = $(`set-pane-${id}`);
     if (pane) pane.hidden = id !== tab;
   });
@@ -1605,25 +1582,7 @@ function wireEvents() {
     toast(`Language: ${meta.native} (${meta.name})`);
   });
   $("pref-fav-team").addEventListener("change", (e) => { state.prefs.favTeam = e.target.value; savePrefs(); renderMatchStrip(); if (!$("page-table").hidden) renderPointsTable(); toast(e.target.value ? `Favorite team set to ${e.target.value}.` : "Favorite team cleared."); });
-  $("pref-landing-tab").addEventListener("change", (e) => { state.prefs.landingTab = e.target.value; savePrefs(); toast("Default landing tab saved."); });
-  $("pref-commentary-style").addEventListener("change", (e) => { state.prefs.commentaryStyle = e.target.value; savePrefs(); renderFeed(); toast(`Commentary set to ${e.target.value}.`); });
-  $("pref-boundary-banners").addEventListener("change", (e) => { state.prefs.boundaryBanners = e.target.checked; savePrefs(); });
-  $("pref-over-toasts").addEventListener("change", (e) => { state.prefs.overToasts = e.target.checked; savePrefs(); });
-  $("pref-voice-rate").addEventListener("change", (e) => { state.prefs.voiceRate = Number(e.target.value); savePrefs(); toast(`Voice readout speed set to ${e.target.value}×.`); });
-  $("pref-text-size").addEventListener("change", (e) => { state.prefs.textSize = e.target.value; savePrefs(); toast(`Text size updated.`); });
-  $("pref-compact-tables").addEventListener("change", (e) => { state.prefs.compactTables = e.target.checked; savePrefs(); });
-  $("pref-smooth-animations").addEventListener("change", (e) => { state.prefs.smoothAnimations = e.target.checked; savePrefs(); });
-  $("pref-data-saver").addEventListener("change", (e) => { state.prefs.dataSaver = e.target.checked; savePrefs(); toast(e.target.checked ? "Data saver turned on." : "Data saver turned off."); });
   $("pref-wicket-alerts").addEventListener("change", () => { $("push-btn").click(); setTimeout(() => { $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled); }, 250); });
-
-  $("settings-reset-prefs-btn").addEventListener("click", () => {
-    state.prefs = { ...DEFAULT_PREFS };
-    savePrefs();
-    renderMatchStrip();
-    renderFeed();
-    if (!$("page-table").hidden) renderPointsTable();
-    toast("Your preferences have been reset.");
-  });
 
   $("auth-open-btn").addEventListener("click", () => openAuthModal("login"));
   $("auth-close-btn").addEventListener("click", closeAuthModal);
