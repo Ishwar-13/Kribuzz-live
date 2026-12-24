@@ -15,8 +15,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css?v=21" />
   <link rel="stylesheet" href="/static/animations.css?v=21" />
-  <link rel="stylesheet" href="/static/styles.css?v=29" />
-  <link rel="stylesheet" href="/static/animations.css?v=29" />
+  <link rel="stylesheet" href="/static/styles.css?v=30" />
+  <link rel="stylesheet" href="/static/animations.css?v=30" />
 </head>
 
 <body>
@@ -197,7 +197,8 @@
         <div class="hero-footer" aria-label="Recent deliveries">
           <span class="strip-label" data-i18n="recentBalls">Recent balls</span>
           <div id="recent-balls" style="display:flex;gap:8px;align-items:center;">
-            <span class="empty-state" style="padding:0;" data-i18n="waitingFirstBall">Waiting for the first delivery…</span>
+            <span class="empty-state" style="padding:0;" data-i18n="waitingFirstBall">Waiting for the first
+              delivery…</span>
           </div>
           <span id="user-badge-chip" class="chip" style="margin-left:auto;" hidden></span>
         </div>
@@ -312,11 +313,11 @@
             </div>
             <div class="bucket-grid" role="group" aria-label="Runs bucket">
               <button type="button" class="bucket-btn" data-bucket="0-5"><span class="b-title tabular">0–5</span><span
-              class="b-sub" data-i18n="tight">Tight</span></button>
+                  class="b-sub" data-i18n="tight">Tight</span></button>
               <button type="button" class="bucket-btn" data-bucket="6-10"><span class="b-title tabular">6–10</span><span
-              class="b-sub" data-i18n="steady">Steady</span></button>
+                  class="b-sub" data-i18n="steady">Steady</span></button>
               <button type="button" class="bucket-btn" data-bucket="11+"><span class="b-title tabular">11+</span><span
-              class="b-sub" data-i18n="bigOver">Big over</span></button>
+                  class="b-sub" data-i18n="bigOver">Big over</span></button>
             </div>
             <button id="pred-submit-btn" type="button" class="btn-primary" style="width:100%;" disabled>Lock
               prediction</button>
@@ -736,7 +737,7 @@
           <label class="settings-row toggle-row">
             <div>
               <strong>Voice commentary</strong>
-              <span>AI speaker announces each ball score &amp; commentary aloud</span>
+              <span>Short callout each ball (e.g. “1st ball, zero”, “2nd ball, four”)</span>
             </div>
             <input id="pref-voice-comm" type="checkbox" class="toggle-switch" />
           </label>
@@ -747,7 +748,7 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
   <script type="module" src="/static/app.js?v=21"></script>
-  <script type="module" src="/static/app.js?v=29"></script>
+  <script type="module" src="/static/app.js?v=30"></script>
 </body>
 
 </html>

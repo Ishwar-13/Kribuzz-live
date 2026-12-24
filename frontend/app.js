@@ -4,7 +4,7 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=29";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=30";
 
 const tr = (key) => t(state?.prefs?.language || "en", key);
 
@@ -283,6 +283,22 @@ function playBallChime(ball) {
       osc.start(now); osc.stop(now + 0.14);
     }
   } catch { /* ignore */ }
+}
+
+function formatBallCallout(ball) {
+  const ordMap = { 1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th" };
+  const n = Number(ball.ball_in_over || 0);
+  const prefix = ordMap[n] ? `${ordMap[n]} ball, ` : "";
+  if (ball.is_wicket) return `${prefix}Wicket! ${ball.wicket_type || "out"}`;
+  if (ball.extra_type === "wide") return `Wide ball, ${ball.extra_runs || 1} extra`;
+  if (ball.extra_type === "no-ball") return `No ball, ${ball.total_runs || 1} runs`;
+  if (ball.extra_type === "leg-bye") return `${prefix}leg bye, ${ball.extra_runs || 1}`;
+  if (ball.extra_type === "bye") return `${prefix}bye, ${ball.extra_runs || 1}`;
+  const r = Number(ball.batter_runs || 0);
+  if (r === 6) return `${prefix}Six!`;
+  if (r === 4) return `${prefix}Four!`;
+  if (r === 0) return `${prefix}zero`;
+  return `${prefix}${r}`;
 }
 
 function speakText(text) {
@@ -1357,6 +1373,10 @@ function connectWS() {
       $("seq-badge").textContent = `seq #${state.lastSeq}`;
 
       if (!isReplaying) {
+        if (state.prefs.voiceComm) {
+          playBallChime(msg);
+          setTimeout(() => speakText(formatBallCallout(msg)), msg.is_wicket || Number(msg.batter_runs) >= 4 ? 260 : 120);
+        }
         if (msg.is_wicket) {
           const hero = $("hero-card");
           hero.classList.remove("flash-wicket");
@@ -1375,14 +1395,7 @@ function connectWS() {
 
     if (msg.type === "commentary") {
       const target = state.balls.find((b) => b.seq === msg.seq);
-      if (target) {
-        target.commentary = msg.commentary;
-        renderFeed();
-        if (!isReplaying && state.prefs.voiceComm) {
-          playBallChime(target);
-          setTimeout(() => speakText(msg.commentary), target.is_wicket || Number(target.batter_runs) >= 4 ? 280 : 120);
-        }
-      }
+      if (target) { target.commentary = msg.commentary; renderFeed(); }
       return;
     }
 
