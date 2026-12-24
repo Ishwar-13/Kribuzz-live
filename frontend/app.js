@@ -4,7 +4,7 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=26";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=27";
 
 const tr = (key) => t(state?.prefs?.language || "en", key);
 
@@ -17,6 +17,7 @@ const PREFS_KEY = "krikbuzz_prefs_v1";
 const DEFAULT_PREFS = {
   language: "en",
   favTeam: "",
+  slideMsgs: true,
 };
 
 const SQUADS = {
@@ -122,6 +123,7 @@ function applyPrefs() {
   applyLanguage(state.prefs.language || "en");
   if ($("pref-fav-team")) $("pref-fav-team").value = state.prefs.favTeam || "";
   if ($("pref-wicket-alerts")) $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled);
+  if ($("pref-slide-msgs")) $("pref-slide-msgs").checked = state.prefs.slideMsgs !== false;
 }
 
 function setSettingsTab(tab) {
@@ -194,7 +196,8 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-function toast(text, kind = "info", duration = 4200) {
+function toast(text, kind = "info", duration = 4200, force = false) {
+  if (!force && state?.prefs?.slideMsgs === false) return;
   const el = document.createElement("div");
   el.className = `toast ${kind}`;
   el.textContent = text;
@@ -1577,6 +1580,12 @@ function wireEvents() {
   });
   $("pref-fav-team").addEventListener("change", (e) => { state.prefs.favTeam = e.target.value; savePrefs(); renderMatchStrip(); if (!$("page-table").hidden) renderPointsTable(); toast(e.target.value ? `Favorite team set to ${e.target.value}.` : "Favorite team cleared."); });
   $("pref-wicket-alerts").addEventListener("change", () => { $("push-btn").click(); setTimeout(() => { $("pref-wicket-alerts").checked = Boolean(state.alertsEnabled); }, 250); });
+  $("pref-slide-msgs").addEventListener("change", (e) => {
+    state.prefs.slideMsgs = e.target.checked;
+    savePrefs();
+    if (!e.target.checked) $("toast-container").innerHTML = "";
+    else toast("Slide messages turned on.", "info", 3000, true);
+  });
 
   $("auth-open-btn").addEventListener("click", () => openAuthModal("login"));
   $("auth-close-btn").addEventListener("click", closeAuthModal);
