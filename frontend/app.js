@@ -4,7 +4,7 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
-import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=23";
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=24";
 
 const tr = (key) => t(state?.prefs?.language || "en", key);
 
@@ -488,8 +488,7 @@ function renderFixtures() {
 
 function renderPointsTable() {
   const box = $("points-table-body");
-  const allRows = state.platform?.points_table || [];
-  const rows = state.tableGroup === "ALL" ? allRows : allRows.filter((t) => t.group === state.tableGroup);
+  const rows = state.platform?.points_table || [];
   if (!rows.length) { box.innerHTML = '<div class="empty-state">Standings loading…</div>'; return; }
   box.innerHTML = `
     <table class="data-table">
@@ -497,7 +496,6 @@ function renderPointsTable() {
         <tr>
           <th class="num">#</th>
           <th>Team</th>
-          <th>Grp</th>
           <th class="num">P</th>
           <th class="num">W</th>
           <th class="num">L</th>
@@ -510,14 +508,13 @@ function renderPointsTable() {
       <tbody>
         ${rows
       .map((t, i) => {
-        const cutClass = state.tableGroup === "ALL" && i === 3 ? "q-cutoff" : "";
+        const cutClass = i === 3 ? "q-cutoff" : "";
         const isFavRow = Boolean(state.prefs.favTeam && t.code === state.prefs.favTeam);
         const ma = teamMeta(t.code);
         return `
           <tr class="${cutClass} ${isFavRow ? "fav-row" : ""}">
             <td class="num">${i + 1}</td>
             <td>${t.qualified ? '<span class="q-dot" title="Qualified for Playoffs"></span>' : ""}<span class="gs-mc-code" style="margin-right:6px;background:${escapeHtml(ma.soft_bg)};color:${escapeHtml(ma.text_color)};">${escapeHtml(t.code)}</span><strong>${escapeHtml(t.name)}</strong>${isFavRow ? '<span class="fav-star" title="Favorite team">★</span>' : ""}${t.playoff_slot ? `<span class="slot-chip">${escapeHtml(t.playoff_slot)}</span>` : ""}</td>
-            <td><span class="grp-badge">${escapeHtml(t.group || "—")}</span></td>
             <td class="num">${t.matches}</td>
             <td class="num">${t.won}</td>
             <td class="num">${t.lost}</td>
