@@ -73,7 +73,7 @@ const state = {
   playerSearch: "",
   tableGroup: "ALL",
   simSpeed: 3,
-  uiPaceSec: 6, // Default calm 6s reading pace (0 = instant live, -1 = paused)
+  uiPaceSec: 30, // Default real-cricket 30s pace (0 = instant live, -1 = paused)
   liveQueue: [],
   paceTimer: null,
   paceAnimFrame: null,
@@ -1235,9 +1235,20 @@ function presentBallOnUI(msg, shouldTriggerEffects = true) {
       showMomentBanner("four", `Four runs · ${msg.batter}`, 900);
     }
   }
-  // Only refresh DB-latest scorecard when caught up so displayed scoreboard matches visible ball!
+  // Keep scoreboard visually synced to the popped delivery while buffered
   if (state.liveQueue.length === 0) {
     refreshMatchDetail();
+  } else {
+    const isInn2 = Number(msg.innings) === 2;
+    const scoreEl = $(isInn2 ? "duel-b-score" : "duel-a-score");
+    const oversEl = $(isInn2 ? "duel-b-overs" : "duel-a-overs");
+    if (scoreEl) {
+      scoreEl.textContent = `${msg.score_runs}/${msg.score_wickets}`;
+      scoreEl.classList.remove("muted");
+    }
+    if (oversEl) oversEl.textContent = `(${msg.score_overs} ov)`;
+    if ($("score-rr") && msg.run_rate != null) $("score-rr").textContent = Number(msg.run_rate).toFixed(2);
+    if ($("score-inn")) $("score-inn").textContent = String(msg.innings || 1);
   }
 }
 
@@ -1321,7 +1332,7 @@ function connectWS() {
         presentBallOnUI(msg, !isReplaying);
       } else {
         state.liveQueue.push(msg);
-        if (state.liveQueue.length > 30) state.liveQueue.shift();
+        if (state.liveQueue.length > 80) state.liveQueue.shift();
         updatePaceUI();
       }
       return;
