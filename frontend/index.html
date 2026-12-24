@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=19" />
-  <link rel="stylesheet" href="/static/animations.css?v=19" />
+  <link rel="stylesheet" href="/static/styles.css?v=20" />
+  <link rel="stylesheet" href="/static/animations.css?v=20" />
 </head>
 
 <body>
@@ -27,7 +27,7 @@
         <img src="/icon.svg" alt="" width="32" height="32" />
         <div>
           <div class="brand-title">Krikbuzz Live</div>
-          <div class="brand-sub">Cricket Match Centre</div>
+          <div class="brand-sub" data-i18n="brandSub">Cricket Match Centre</div>
         </div>
       </a>
 
@@ -42,7 +42,7 @@
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
-          <span id="push-label" class="hide-narrow">Alerts</span>
+          <span id="push-label" class="hide-narrow" data-i18n="alerts">Alerts</span>
         </button>
         <button id="reconnect-demo-btn" class="btn-sm btn-ghost" type="button"
           title="Test WebSocket reconnect replay via since=seq">
@@ -50,9 +50,9 @@
             <polyline points="23 4 23 10 17 10" />
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
           </svg>
-          <span class="hide-narrow">Replay test</span>
+          <span class="hide-narrow" data-i18n="replayTest">Replay test</span>
         </button>
-        <button id="reviewer-open-btn" class="btn-sm" type="button" title="API contract, live telemetry & OpenAPI docs">
+        <button id="reviewer-open-btn" class="btn-sm" type="button" title="API contract, live telemetry & OpenAPI docs" data-i18n="apiGuide">
           API Guide
         </button>
         <button id="settings-open-btn" class="btn-sm btn-ghost" type="button" title="Account & preferences settings" aria-label="Open settings">
@@ -60,12 +60,12 @@
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
-          <span class="hide-narrow">Settings</span>
+          <span class="hide-narrow" data-i18n="settings">Settings</span>
         </button>
-        <button id="auth-open-btn" class="btn-sm btn-primary" type="button">
+        <button id="auth-open-btn" class="btn-sm btn-primary" type="button" data-i18n="signIn">
           Sign in
         </button>
-        <button id="logout-btn" class="btn-sm btn-ghost" type="button" hidden>
+        <button id="logout-btn" class="btn-sm btn-ghost" type="button" data-i18n="logOut" hidden>
           Log out
         </button>
       </div>
@@ -85,14 +85,11 @@
         <span>Premier League 2026 · 10 Teams</span>
       </div>
       <div class="gs-nav-pills" role="tablist">
-        <button type="button" class="pnav-btn active" data-page="centre" role="tab" aria-selected="true">Match
-          Centre</button>
-        <button type="button" class="pnav-btn" data-page="fixtures" role="tab" aria-selected="false">Matches</button>
-        <button type="button" class="pnav-btn" data-page="table" role="tab" aria-selected="false">Table</button>
-        <button type="button" class="pnav-btn" data-page="players" role="tab" aria-selected="false">Stats &amp;
-          Players</button>
-        <button type="button" class="pnav-btn" data-page="teams" role="tab" aria-selected="false">Teams &amp;
-          News</button>
+        <button type="button" class="pnav-btn active" data-page="centre" role="tab" aria-selected="true" data-i18n="navCentre">Match Centre</button>
+        <button type="button" class="pnav-btn" data-page="fixtures" role="tab" aria-selected="false" data-i18n="navMatches">Matches</button>
+        <button type="button" class="pnav-btn" data-page="table" role="tab" aria-selected="false" data-i18n="navTable">Table</button>
+        <button type="button" class="pnav-btn" data-page="players" role="tab" aria-selected="false" data-i18n="navPlayers">Stats &amp; Players</button>
+        <button type="button" class="pnav-btn" data-page="teams" role="tab" aria-selected="false" data-i18n="navTeams">Teams &amp; News</button>
       </div>
     </div>
   </nav>
@@ -187,24 +184,26 @@
         </div>
       </section>
 
-    <!-- Separated Scorer / Admin Workspace (Section 13 — visible only to admin role) -->
-    <section id="admin-bar" class="admin-bar" aria-label="Scorer and admin controls" hidden>
-      <span class="label">Scorer / Admin</span>
-      <button type="button" class="btn-sm" data-sim="step">+1 Ball</button>
-      <button type="button" class="btn-sm btn-soft" data-sim="four">4 Runs</button>
-      <button type="button" class="btn-sm btn-soft" data-sim="six">6 Runs</button>
-      <button type="button" class="btn-sm btn-danger" data-sim="wicket">Wicket</button>
-      <button type="button" class="btn-sm" data-sim="wide">Wide</button>
-      <button type="button" class="btn-sm" data-sim="no-ball">No-ball</button>
-      <button type="button" class="btn-sm" data-sim="toggle" id="sim-toggle-btn">Pause Auto</button>
-      <span class="speed-group" aria-label="Ball delay speed">
-        <span class="speed-lbl">Pace</span>
-        <button type="button" class="btn-sm speed-btn" data-speed="3" title="Fast grader/contract mode">3s</button>
-        <button type="button" class="btn-sm speed-btn active" data-speed="15" title="Regular broadcast pacing">15s</button>
-        <button type="button" class="btn-sm speed-btn" data-speed="30" title="Slow reading pacing">30s</button>
-      </span>
-      <button type="button" class="btn-sm btn-ghost" data-sim="reset" title="Rotate to the next matchup across all 10 teams">Next Match</button>
-    </section>
+      <!-- Separated Scorer / Admin Workspace (Section 13 — visible only to admin role) -->
+      <section id="admin-bar" class="admin-bar" aria-label="Scorer and admin controls" hidden>
+        <span class="label">Scorer / Admin</span>
+        <button type="button" class="btn-sm" data-sim="step">+1 Ball</button>
+        <button type="button" class="btn-sm btn-soft" data-sim="four">4 Runs</button>
+        <button type="button" class="btn-sm btn-soft" data-sim="six">6 Runs</button>
+        <button type="button" class="btn-sm btn-danger" data-sim="wicket">Wicket</button>
+        <button type="button" class="btn-sm" data-sim="wide">Wide</button>
+        <button type="button" class="btn-sm" data-sim="no-ball">No-ball</button>
+        <button type="button" class="btn-sm" data-sim="toggle" id="sim-toggle-btn">Pause Auto</button>
+        <span class="speed-group" aria-label="Ball delay speed">
+          <span class="speed-lbl">Pace</span>
+          <button type="button" class="btn-sm speed-btn" data-speed="3" title="Fast grader/contract mode">3s</button>
+          <button type="button" class="btn-sm speed-btn active" data-speed="15"
+            title="Regular broadcast pacing">15s</button>
+          <button type="button" class="btn-sm speed-btn" data-speed="30" title="Slow reading pacing">30s</button>
+        </span>
+        <button type="button" class="btn-sm btn-ghost" data-sim="reset"
+          title="Rotate to the next matchup across all 10 teams">Next Match</button>
+      </section>
 
       <!-- AI Innings Summary (G2) -->
       <section id="summary-banner" class="summary-banner" aria-label="AI innings summary" hidden>
@@ -218,31 +217,31 @@
         <div class="stage-card" id="main-stage">
           <div class="stage-tabs" role="tablist" aria-label="Match centre views">
             <button type="button" class="stage-tab active" data-stage-tab="feed" role="tab"
-              aria-selected="true">Commentary</button>
+              aria-selected="true" data-i18n="tabCommentary">Commentary</button>
             <button type="button" class="stage-tab" data-stage-tab="scorecard" role="tab"
-              aria-selected="false">Scorecard</button>
+              aria-selected="false" data-i18n="tabScorecard">Scorecard</button>
             <button type="button" class="stage-tab" data-stage-tab="graphs" role="tab"
-              aria-selected="false">Stats</button>
+              aria-selected="false" data-i18n="tabStats">Stats</button>
             <button type="button" class="stage-tab" data-stage-tab="xi" role="tab"
-              aria-selected="false">Lineups</button>
+              aria-selected="false" data-i18n="tabLineups">Lineups</button>
           </div>
 
-        <section id="pane-feed" class="stage-pane" aria-label="Ball-by-ball commentary">
-          <div class="pane-head">
-            <h2>Ball-by-Ball Commentary</h2>
-            <span id="feed-count" class="chip tabular mono">0 balls</span>
-          </div>
-          <div id="over-pills-strip" class="over-pills-strip" aria-label="Over run summaries"></div>
-          <div id="feed-list" class="feed-list" role="log" aria-live="polite">
-            <div class="skeleton"></div>
-            <div class="skeleton"></div>
-            <div class="skeleton"></div>
-          </div>
-        </section>
+          <section id="pane-feed" class="stage-pane" aria-label="Ball-by-ball commentary">
+            <div class="pane-head">
+              <h2 data-i18n="commentaryTitle">Ball-by-Ball Commentary</h2>
+              <span id="feed-count" class="chip tabular mono">0 balls</span>
+            </div>
+            <div id="over-pills-strip" class="over-pills-strip" aria-label="Over run summaries"></div>
+            <div id="feed-list" class="feed-list" role="log" aria-live="polite">
+              <div class="skeleton"></div>
+              <div class="skeleton"></div>
+              <div class="skeleton"></div>
+            </div>
+          </section>
 
           <section id="pane-scorecard" class="stage-pane" aria-label="Match scorecard" hidden>
             <div class="pane-head">
-              <h2>Scorecard</h2>
+              <h2 data-i18n="scorecardTitle">Scorecard</h2>
               <div style="display:flex;gap:6px;">
                 <button id="sc-inn1-btn" class="btn-sm btn-soft" type="button">Innings 1</button>
                 <button id="sc-inn2-btn" class="btn-sm" type="button" disabled>Innings 2</button>
@@ -255,7 +254,7 @@
 
           <section id="pane-graphs" class="stage-pane" aria-label="Match visualizations" hidden>
             <div class="pane-head">
-              <h2>Match Graphs &amp; Breakdown</h2>
+              <h2 data-i18n="graphsTitle">Match Graphs &amp; Breakdown</h2>
               <span class="chip">Verified live data</span>
             </div>
             <div id="graphs-body">
@@ -265,7 +264,7 @@
 
           <section id="pane-xi" class="stage-pane" aria-label="Playing XI squads" hidden>
             <div class="pane-head">
-              <h2>Confirmed Squads</h2>
+              <h2 data-i18n="lineupsTitle">Confirmed Squads</h2>
               <span class="chip">11 vs 11</span>
             </div>
             <div id="xi-body" class="xi-grid"></div>
@@ -276,15 +275,14 @@
         <div class="stage-card" id="rail-stage">
           <div class="stage-tabs" role="tablist" aria-label="Interactive match features">
             <button type="button" class="stage-tab active" data-rail-tab="predict" role="tab"
-              aria-selected="true">Predict</button>
-            <button type="button" class="stage-tab" data-rail-tab="chat" role="tab" aria-selected="false">Fan
-              Chat</button>
-            <button type="button" class="stage-tab" data-rail-tab="ask" role="tab" aria-selected="false">Ask AI</button>
+              aria-selected="true" data-i18n="tabPredict">Predict</button>
+            <button type="button" class="stage-tab" data-rail-tab="chat" role="tab" aria-selected="false" data-i18n="tabChat">Fan Chat</button>
+            <button type="button" class="stage-tab" data-rail-tab="ask" role="tab" aria-selected="false" data-i18n="tabAsk">Ask AI</button>
           </div>
 
           <section id="pane-predict" class="stage-pane" aria-label="Over predictions and leaderboard">
             <div class="pane-head">
-              <h2>Predict Next Over</h2>
+              <h2 data-i18n="predictTitle">Predict Next Over</h2>
               <span class="chip accent">+10 exact · +3 close</span>
             </div>
             <div class="pred-target">
@@ -303,7 +301,7 @@
               prediction</button>
             <div id="pred-msg" class="inline-msg" hidden></div>
             <div id="my-preds" class="pred-list"></div>
-            <div class="section-label">Leaderboard</div>
+            <div class="section-label" data-i18n="leaderboard">Leaderboard</div>
             <div id="leaderboard-body">
               <div class="empty-state">No predictions scored yet.</div>
             </div>
@@ -311,7 +309,7 @@
 
           <section id="pane-chat" class="stage-pane" aria-label="Moderated fan chat" hidden>
             <div class="pane-head">
-              <h2>Fan Chat</h2>
+              <h2 data-i18n="fanChat">Fan Chat</h2>
               <span class="chip">5/10s · AI moderated</span>
             </div>
             <div id="chat-list" class="chat-list" role="log" aria-live="polite">
@@ -321,14 +319,14 @@
               <label for="chat-input" class="sr-only">Chat message</label>
               <input id="chat-input" type="text" maxlength="300" placeholder="Sign in to join fan chat…"
                 autocomplete="off" />
-              <button id="chat-send-btn" type="submit" class="btn-primary">Send</button>
+              <button id="chat-send-btn" type="submit" class="btn-primary" data-i18n="send">Send</button>
             </form>
             <div id="chat-msg" class="inline-msg" hidden></div>
           </section>
 
           <section id="pane-ask" class="stage-pane" aria-label="Ask the match AI assistant" hidden>
             <div class="pane-head">
-              <h2>Ask the Match</h2>
+              <h2 data-i18n="askMatch">Ask the Match</h2>
               <span class="chip accent">DB-grounded AI</span>
             </div>
             <div class="ask-chips" aria-label="Suggested questions">
@@ -354,7 +352,7 @@
                   <line x1="12" y1="19" x2="12" y2="23" />
                 </svg>
               </button>
-              <button id="ask-send-btn" type="submit" class="btn-primary">Ask</button>
+              <button id="ask-send-btn" type="submit" class="btn-primary" data-i18n="ask">Ask</button>
             </form>
             <div id="ask-msg" class="inline-msg" hidden></div>
           </section>
@@ -366,7 +364,7 @@
     <section id="page-fixtures" class="page-view" aria-label="Live, upcoming and past matches" hidden>
       <div class="section-header">
         <div>
-          <h1>Fixtures &amp; Results</h1>
+          <h1 data-i18n="fixturesHeading">Fixtures &amp; Results</h1>
           <p>Live match updates, upcoming schedule, and completed match results with margins.</p>
         </div>
         <span class="chip">Showcase schedule · Live demo synced</span>
@@ -389,7 +387,7 @@
     <section id="page-table" class="page-view" aria-label="Tournament points table and playoffs" hidden>
       <div class="section-header">
         <div>
-          <h1>Points Table &amp; Playoffs</h1>
+          <h1 data-i18n="tableHeading">Points Table &amp; Playoffs</h1>
           <p>10-team league standings (Groups A &amp; B) ranked by points and Net Run Rate (NRR).</p>
         </div>
         <span class="chip accent">Top 4 qualify · Q1 / Eliminator / Q2 / Final</span>
@@ -412,7 +410,7 @@
         </div>
       </div>
 
-      <div class="section-label" style="margin-top:24px;">Playoffs Bracket</div>
+      <div class="section-label" style="margin-top:24px;" data-i18n="playoffsBracket">Playoffs Bracket</div>
       <div id="playoffs-grid" class="playoffs-grid"></div>
     </section>
 
@@ -420,7 +418,7 @@
     <section id="page-players" class="page-view" aria-label="Player profiles and statistics" hidden>
       <div class="section-header">
         <div>
-          <h1>Stats, Caps &amp; Players</h1>
+          <h1 data-i18n="playersHeading">Stats, Caps &amp; Players</h1>
           <p>Live match leaders, tournament Orange &amp; Purple Cap races, and all 10 franchise stars.</p>
         </div>
         <span class="chip accent">Live leaders auto-update</span>
@@ -469,7 +467,7 @@
     <section id="page-teams" class="page-view" aria-label="Teams directory and match reports" hidden>
       <div class="section-header">
         <div>
-          <h1>Teams &amp; Match Reports</h1>
+          <h1 data-i18n="teamsHeading">Teams &amp; Match Reports</h1>
           <p>All 10 franchise profiles, groups, home grounds, recent form, and editorial recaps.</p>
         </div>
         <span class="chip accent">10 Franchises · Groups A &amp; B</span>
@@ -613,15 +611,15 @@
   <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
     <div class="modal modal-wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h2 id="settings-modal-title" style="margin:0;">Settings</h2>
-        <button id="settings-close-btn" type="button" class="btn-sm btn-ghost">Close</button>
+        <h2 id="settings-modal-title" style="margin:0;" data-i18n="settingsTitle">Settings</h2>
+        <button id="settings-close-btn" type="button" class="btn-sm btn-ghost" data-i18n="close">Close</button>
       </div>
 
       <div class="settings-tabs" role="tablist" aria-label="Settings sections">
-        <button type="button" class="settings-tab active" data-set-tab="account" role="tab" aria-selected="true">Account</button>
-        <button type="button" class="settings-tab" data-set-tab="prefs" role="tab" aria-selected="false">Match Prefs</button>
-        <button type="button" class="settings-tab" data-set-tab="alerts" role="tab" aria-selected="false">Alerts &amp; Voice</button>
-        <button type="button" class="settings-tab" data-set-tab="data" role="tab" aria-selected="false">Display &amp; Data</button>
+        <button type="button" class="settings-tab active" data-set-tab="account" role="tab" aria-selected="true" data-i18n="setAccount">Account</button>
+        <button type="button" class="settings-tab" data-set-tab="prefs" role="tab" aria-selected="false" data-i18n="setPrefs">Match Prefs</button>
+        <button type="button" class="settings-tab" data-set-tab="alerts" role="tab" aria-selected="false" data-i18n="setAlerts">Alerts &amp; Voice</button>
+        <button type="button" class="settings-tab" data-set-tab="data" role="tab" aria-selected="false" data-i18n="setData">Display &amp; Data</button>
       </div>
 
       <!-- Tab 1: Account -->
@@ -680,10 +678,20 @@
       <!-- Tab 2: Match Preferences -->
       <section id="set-pane-prefs" class="settings-pane" hidden>
         <div class="settings-card">
+          <div class="settings-card-title">Language · भाषा · ಭಾಷೆ · மொழி</div>
+          <div class="settings-row">
+            <div>
+              <strong data-i18n="languageLabel">App Language</strong>
+              <span data-i18n="languageSub">Choose from English and all 22 official Indian languages</span>
+            </div>
+            <select id="pref-language" class="settings-select" aria-label="App language"></select>
+          </div>
+        </div>
+        <div class="settings-card">
           <div class="settings-card-title">Personalization</div>
           <div class="settings-row">
             <div>
-              <strong>Favorite team</strong>
+              <strong data-i18n="favTeamLabel">Favorite team</strong>
               <span>Highlighted in the Points Table &amp; live carousel strip</span>
             </div>
             <select id="pref-fav-team" class="settings-select" aria-label="Favorite team">
@@ -801,7 +809,7 @@
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="/static/app.js?v=19"></script>
+  <script type="module" src="/static/app.js?v=20"></script>
 </body>
 
 </html>

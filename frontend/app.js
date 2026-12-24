@@ -4,6 +4,8 @@
    Realtime WS Replay · Grounded AI · Atomic Predictions · Optimistic Chat
    ========================================================================= */
 
+import { LANGUAGES, getLangMeta, t } from "/static/i18n.js?v=20";
+
 const MATCH_ID = "demo";
 const SNAPSHOT_KEY = "krikbuzz_scorecard_snapshot_v1";
 const TOKEN_KEY = "krikbuzz_token";
@@ -11,6 +13,7 @@ const USER_KEY = "krikbuzz_user";
 const PREFS_KEY = "krikbuzz_prefs_v1";
 
 const DEFAULT_PREFS = {
+  language: "en",
   favTeam: "",
   landingTab: "centre",
   commentaryStyle: "detailed",
@@ -93,9 +96,28 @@ function savePrefs() {
   applyPrefs();
 }
 
+function applyLanguage(code) {
+  const meta = getLangMeta(code);
+  document.documentElement.lang = meta.code;
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n;
+    el.textContent = t(meta.code, key);
+    if (meta.dir === "rtl") el.setAttribute("dir", "rtl");
+    else el.removeAttribute("dir");
+  });
+  const sel = $("pref-language");
+  if (sel && sel.options.length === 0) {
+    sel.innerHTML = LANGUAGES.map(
+      (l) => `<option value="${escapeHtml(l.code)}">${escapeHtml(l.native)} — ${escapeHtml(l.name)}</option>`
+    ).join("");
+  }
+  if (sel) sel.value = meta.code;
+}
+
 function applyPrefs() {
   document.body.classList.toggle("compact-tables", Boolean(state.prefs.compactTables));
   document.body.classList.toggle("reduce-motion", Boolean(state.prefs.reduceMotion));
+  applyLanguage(state.prefs.language || "en");
   if ($("pref-fav-team")) $("pref-fav-team").value = state.prefs.favTeam || "";
   if ($("pref-landing-tab")) $("pref-landing-tab").value = state.prefs.landingTab || "centre";
   if ($("pref-commentary-style")) $("pref-commentary-style").value = state.prefs.commentaryStyle || "detailed";
@@ -236,7 +258,7 @@ function speakText(text) {
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-IN";
+    u.lang = getLangMeta(state.prefs?.language || "en").speechLang || "en-IN";
     u.rate = Number(state.prefs?.voiceRate || 1.0);
     window.speechSynthesis.speak(u);
   } catch { /* ignore */ }
@@ -1570,6 +1592,12 @@ function wireEvents() {
     } finally { $("pw-save-btn").disabled = false; }
   });
 
+  $("pref-language").addEventListener("change", (e) => {
+    state.prefs.language = e.target.value;
+    savePrefs();
+    const meta = getLangMeta(e.target.value);
+    toast(`Language: ${meta.native} (${meta.name})`);
+  });
   $("pref-fav-team").addEventListener("change", (e) => { state.prefs.favTeam = e.target.value; savePrefs(); renderMatchStrip(); if (!$("page-table").hidden) renderPointsTable(); toast(e.target.value ? `Favorite team set to ${e.target.value}.` : "Favorite team cleared."); });
   $("pref-landing-tab").addEventListener("change", (e) => { state.prefs.landingTab = e.target.value; savePrefs(); toast("Default landing tab saved."); });
   $("pref-commentary-style").addEventListener("change", (e) => { state.prefs.commentaryStyle = e.target.value; savePrefs(); renderFeed(); toast(`Commentary set to ${e.target.value}.`); });
@@ -1719,12 +1747,12 @@ function wireEvents() {
   if (!SpeechRec) { voiceBtn.disabled = true; voiceBtn.title = "Voice input unavailable in this browser"; }
   else {
     const rec = new SpeechRec();
-    rec.lang = "en-IN"; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.lang = getLangMeta(state.prefs?.language || "en").speechLang || "en-IN"; rec.interimResults = false; rec.maxAlternatives = 1;
     rec.onstart = () => voiceBtn.classList.add("listening");
     rec.onend = () => voiceBtn.classList.remove("listening");
     rec.onresult = (e) => { const s = e.results?.[0]?.[0]?.transcript || ""; if (s) { $("ask-input").value = s; submitAsk(s); } };
     rec.onerror = () => showInline($("ask-msg"), "Could not capture voice input.");
-    voiceBtn.addEventListener("click", () => { try { rec.start(); } catch { /* ignore */ } });
+    voiceBtn.addEventListener("click", () => { try { rec.lang = getLangMeta(state.prefs?.language || "en").speechLang || "en-IN"; rec.start(); } catch { /* ignore */ } });
   }
 
   function urlBase64ToUint8Array(b64) {
