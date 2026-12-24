@@ -64,10 +64,15 @@ class MatchSimulator:
         self._rng = random.Random()
         self._bg_tasks: set[asyncio.Task[None]] = set()
         self.interval_sec: float = max(1.0, float(settings.simulator_interval_sec))
+        self.interval_max_sec: float = max(self.interval_sec, float(settings.simulator_interval_max_sec))
+        self.event_pause_min_sec: float = max(self.interval_sec, float(settings.event_pause_min_sec))
+        self.event_pause_max_sec: float = max(self.event_pause_min_sec, float(settings.event_pause_max_sec))
+        self._next_delay_sec: float = self.interval_sec
 
     def set_interval(self, seconds: float) -> float:
         """Dynamically adjust ball-by-ball delay (admin control)."""
-        self.interval_sec = max(1.0, min(15.0, round(float(seconds), 1)))
+        self.interval_sec = max(1.0, min(60.0, round(float(seconds), 1)))
+        self.interval_max_sec = self.interval_sec
         logger.info("Simulator interval updated to %.1fs", self.interval_sec)
         return self.interval_sec
 
@@ -95,19 +100,27 @@ class MatchSimulator:
         task.add_done_callback(self._bg_tasks.discard)
 
     async def _loop(self) -> None:
-        logger.info("Demo match simulator started (interval=%.1fs)", self.interval_sec)
+        logger.info(
+            "Demo match simulator started (ball=%.1f-%.1fs, wicket/over=%.1f-%.1fs)",
+            self.interval_sec,
+            self.interval_max_sec,
+            self.event_pause_min_sec,
+            self.event_pause_max_sec,
+        )
         try:
             while self._running:
                 match = self.db.get_match("demo")
+                delay = self._rng.uniform(self.interval_sec, self.interval_max_sec)
                 if match and bool(match.get("simulator_running", 1)):
                     try:
                         paused = await self.step_match("demo")
                         if paused:
                             await asyncio.sleep(settings.cycle_pause_sec)
                             continue
+                        delay = self._next_delay_sec
                     except Exception as exc:
                         logger.exception("Simulator step error: %s", exc)
-                await asyncio.sleep(self.interval_sec)
+                await asyncio.sleep(delay)
         except asyncio.CancelledError:
             raise
 
@@ -331,6 +344,17 @@ class MatchSimulator:
                     updated_inn_balls, batting_team, bowling_team, max_overs, target=target_val
                 )
                 self._spawn_bg(self._generate_and_broadcast_summary(match_id, cycle, innings_num, card))
+
+            # Realistic broadcast pacing: 30-40s on wicket or end-of-over, 15-20s on regular delivery
+            over_completed = bool(legal and (new_legal % 6 == 0))
+            if is_wicket or over_completed or innings_done:
+                self._next_delay_sec = round(
+                    self._rng.uniform(self.event_pause_min_sec, self.event_pause_max_sec), 1
+                )
+            else:
+                self._next_delay_sec = round(
+                    self._rng.uniform(self.interval_sec, self.interval_max_sec), 1
+                )
 
             return False
 

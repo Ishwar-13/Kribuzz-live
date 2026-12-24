@@ -68,7 +68,7 @@ class AskRequest(BaseModel):
 class SimulateRequest(BaseModel):
     action: Literal["step", "start", "stop", "reset", "set_speed"] = "step"
     count: int = Field(default=1, ge=1, le=12)
-    interval_sec: float | None = Field(default=None, ge=1.0, le=15.0)
+    interval_sec: float | None = Field(default=None, ge=1.0, le=60.0)
     batter_runs: int | None = Field(default=None, ge=0, le=6)
     extra_type: Literal["none", "wide", "no-ball", "bye", "leg-bye"] | None = None
     extra_runs: int | None = Field(default=None, ge=0, le=5)

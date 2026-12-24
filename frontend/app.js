@@ -72,12 +72,7 @@ const state = {
   playerTeam: "ALL",
   playerSearch: "",
   tableGroup: "ALL",
-  simSpeed: 3,
-  uiPaceSec: 30, // Default real-cricket 30s pace (0 = instant live, -1 = paused)
-  liveQueue: [],
-  paceTimer: null,
-  paceAnimFrame: null,
-  paceCycleStart: 0,
+  simSpeed: 15,
 };
 
 function teamMeta(code) {
@@ -420,10 +415,10 @@ function renderPointsTable() {
       </thead>
       <tbody>
         ${rows
-          .map((t, i) => {
-            const cutClass = state.tableGroup === "ALL" && i === 3 ? "q-cutoff" : "";
-            const ma = teamMeta(t.code);
-            return `
+      .map((t, i) => {
+        const cutClass = state.tableGroup === "ALL" && i === 3 ? "q-cutoff" : "";
+        const ma = teamMeta(t.code);
+        return `
           <tr class="${cutClass}">
             <td class="num">${i + 1}</td>
             <td>${t.qualified ? '<span class="q-dot" title="Qualified for Playoffs"></span>' : ""}<span class="gs-mc-code" style="margin-right:6px;background:${escapeHtml(ma.soft_bg)};color:${escapeHtml(ma.text_color)};">${escapeHtml(t.code)}</span><strong>${escapeHtml(t.name)}</strong>${t.playoff_slot ? `<span class="slot-chip">${escapeHtml(t.playoff_slot)}</span>` : ""}</td>
@@ -436,8 +431,8 @@ function renderPointsTable() {
             <td class="num"><strong>${t.points}</strong></td>
             <td><span class="form-pills">${(t.form || []).map((f) => `<span class="form-pill ${f}">${f}</span>`).join("")}</span></td>
           </tr>`;
-          })
-          .join("")}
+      })
+      .join("")}
       </tbody>
     </table>`;
 
@@ -488,29 +483,29 @@ function renderPlayersAndStats() {
   const liveBat = p.live_batting_leaders || [];
   $("live-bat-leaders").innerHTML = liveBat.length
     ? `<table class="data-table"><thead><tr><th>Batter</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr></thead><tbody>${liveBat
-        .map((b) => `<tr><td><strong>${escapeHtml(b.name)}</strong> <span style="font-size:11px;color:var(--sage);">(${escapeHtml(b.team)})</span></td><td class="num"><strong>${b.runs}</strong></td><td class="num">${b.balls}</td><td class="num">${b.fours}</td><td class="num">${b.sixes}</td><td class="num">${Number(b.strike_rate).toFixed(1)}</td></tr>`)
-        .join("")}</tbody></table>`
+      .map((b) => `<tr><td><strong>${escapeHtml(b.name)}</strong> <span style="font-size:11px;color:var(--sage);">(${escapeHtml(b.team)})</span></td><td class="num"><strong>${b.runs}</strong></td><td class="num">${b.balls}</td><td class="num">${b.fours}</td><td class="num">${b.sixes}</td><td class="num">${Number(b.strike_rate).toFixed(1)}</td></tr>`)
+      .join("")}</tbody></table>`
     : '<div class="empty-state">Waiting for live batting stats…</div>';
 
   const liveBowl = p.live_bowling_leaders || [];
   $("live-bowl-leaders").innerHTML = liveBowl.length
     ? `<table class="data-table"><thead><tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr></thead><tbody>${liveBowl
-        .map((b) => `<tr><td><strong>${escapeHtml(b.name)}</strong> <span style="font-size:11px;color:var(--sage);">(${escapeHtml(b.team)})</span></td><td class="num">${escapeHtml(b.overs)}</td><td class="num">${b.runs}</td><td class="num"><strong>${b.wickets}</strong></td><td class="num">${Number(b.economy).toFixed(2)}</td></tr>`)
-        .join("")}</tbody></table>`
+      .map((b) => `<tr><td><strong>${escapeHtml(b.name)}</strong> <span style="font-size:11px;color:var(--sage);">(${escapeHtml(b.team)})</span></td><td class="num">${escapeHtml(b.overs)}</td><td class="num">${b.runs}</td><td class="num"><strong>${b.wickets}</strong></td><td class="num">${Number(b.economy).toFixed(2)}</td></tr>`)
+      .join("")}</tbody></table>`
     : '<div class="empty-state">Waiting for live bowling stats…</div>';
 
   const orange = p.orange_cap || [];
   $("orange-cap-body").innerHTML = orange.length
     ? `<table class="data-table"><thead><tr><th>#</th><th>Batter</th><th>Team</th><th class="num">Runs</th><th class="num">SR</th><th class="num">HS</th></tr></thead><tbody>${orange
-        .map((pl, i) => `<tr><td class="num">${i + 1}</td><td><strong>${escapeHtml(pl.name)}</strong></td><td>${escapeHtml(pl.team)}</td><td class="num"><strong>${pl.runs}</strong></td><td class="num">${pl.sr}</td><td class="num">${escapeHtml(pl.hs)}</td></tr>`)
-        .join("")}</tbody></table>`
+      .map((pl, i) => `<tr><td class="num">${i + 1}</td><td><strong>${escapeHtml(pl.name)}</strong></td><td>${escapeHtml(pl.team)}</td><td class="num"><strong>${pl.runs}</strong></td><td class="num">${pl.sr}</td><td class="num">${escapeHtml(pl.hs)}</td></tr>`)
+      .join("")}</tbody></table>`
     : '<div class="empty-state">No data yet.</div>';
 
   const purple = p.purple_cap || [];
   $("purple-cap-body").innerHTML = purple.length
     ? `<table class="data-table"><thead><tr><th>#</th><th>Bowler</th><th>Team</th><th class="num">Wkts</th><th class="num">Econ</th></tr></thead><tbody>${purple
-        .map((pl, i) => `<tr><td class="num">${i + 1}</td><td><strong>${escapeHtml(pl.name)}</strong></td><td>${escapeHtml(pl.team)}</td><td class="num"><strong>${pl.wickets}</strong></td><td class="num">${pl.econ}</td></tr>`)
-        .join("")}</tbody></table>`
+      .map((pl, i) => `<tr><td class="num">${i + 1}</td><td><strong>${escapeHtml(pl.name)}</strong></td><td>${escapeHtml(pl.team)}</td><td class="num"><strong>${pl.wickets}</strong></td><td class="num">${pl.econ}</td></tr>`)
+      .join("")}</tbody></table>`
     : '<div class="empty-state">No data yet.</div>';
 
   renderPlayerTeamPills();
@@ -523,8 +518,8 @@ function renderPlayersAndStats() {
   });
   $("players-table-body").innerHTML = list.length
     ? `<table class="data-table"><thead><tr><th>Player</th><th>Team</th><th>Role</th><th class="num">Mat</th><th class="num">Runs</th><th class="num">Avg</th><th class="num">SR</th><th class="num">HS</th><th class="num">Wkts</th><th class="num">Econ</th></tr></thead><tbody>${list
-        .map((pl) => `<tr><td><strong>${escapeHtml(pl.name)}</strong></td><td>${escapeHtml(pl.team)}</td><td style="color:var(--sage);">${escapeHtml(pl.role)}</td><td class="num">${pl.matches}</td><td class="num"><strong>${pl.runs}</strong></td><td class="num">${pl.avg}</td><td class="num">${pl.sr}</td><td class="num">${escapeHtml(pl.hs)}</td><td class="num"><strong>${pl.wickets}</strong></td><td class="num">${pl.econ || "—"}</td></tr>`)
-        .join("")}</tbody></table>`
+      .map((pl) => `<tr><td><strong>${escapeHtml(pl.name)}</strong></td><td>${escapeHtml(pl.team)}</td><td style="color:var(--sage);">${escapeHtml(pl.role)}</td><td class="num">${pl.matches}</td><td class="num"><strong>${pl.runs}</strong></td><td class="num">${pl.avg}</td><td class="num">${pl.sr}</td><td class="num">${escapeHtml(pl.hs)}</td><td class="num"><strong>${pl.wickets}</strong></td><td class="num">${pl.econ || "—"}</td></tr>`)
+      .join("")}</tbody></table>`
     : '<div class="empty-state">No players match your search.</div>';
 }
 
@@ -1192,120 +1187,6 @@ function wsUrl() {
   return `${proto}//${window.location.host}/ws?matchId=${encodeURIComponent(MATCH_ID)}&since=${state.lastSeq}`;
 }
 
-function updatePaceUI() {
-  const qLen = state.liveQueue.length;
-  const label = $("pace-queue-label");
-  const goLiveBtn = $("go-live-btn");
-  const track = $("pace-progress-track");
-  if (!label || !goLiveBtn) return;
-
-  if (state.uiPaceSec === 0) {
-    label.textContent = "Live real-time (3s stream)";
-    goLiveBtn.hidden = true;
-    if (track) track.hidden = true;
-  } else if (state.uiPaceSec < 0) {
-    label.textContent = qLen > 0 ? `Paused · ${qLen} new ball${qLen > 1 ? "s" : ""} waiting` : "Paused";
-    goLiveBtn.hidden = qLen === 0;
-    if (track) track.hidden = true;
-  } else {
-    label.textContent = qLen > 0
-      ? `1 ball every ${state.uiPaceSec}s · ${qLen} queued`
-      : `1 ball every ${state.uiPaceSec}s`;
-    goLiveBtn.hidden = qLen === 0;
-    if (track) track.hidden = false;
-  }
-}
-
-function presentBallOnUI(msg, shouldTriggerEffects = true) {
-  state.balls.push(msg);
-  if (state.balls.length > 200) state.balls.shift();
-  renderFeed();
-  $("seq-badge").textContent = `seq #${state.lastSeq}`;
-
-  if (shouldTriggerEffects) {
-    if (msg.is_wicket) {
-      const hero = $("hero-card");
-      hero.classList.remove("flash-wicket");
-      void hero.offsetWidth;
-      hero.classList.add("flash-wicket");
-      showMomentBanner("wicket", `Wicket · ${msg.batter} (${msg.wicket_type || "out"})`, 900);
-    } else if (msg.batter_runs === 6) {
-      showMomentBanner("six", `Six runs · ${msg.batter}`, 900);
-    } else if (msg.batter_runs === 4) {
-      showMomentBanner("four", `Four runs · ${msg.batter}`, 900);
-    }
-  }
-  // Keep scoreboard visually synced to the popped delivery while buffered
-  if (state.liveQueue.length === 0) {
-    refreshMatchDetail();
-  } else {
-    const isInn2 = Number(msg.innings) === 2;
-    const scoreEl = $(isInn2 ? "duel-b-score" : "duel-a-score");
-    const oversEl = $(isInn2 ? "duel-b-overs" : "duel-a-overs");
-    if (scoreEl) {
-      scoreEl.textContent = `${msg.score_runs}/${msg.score_wickets}`;
-      scoreEl.classList.remove("muted");
-    }
-    if (oversEl) oversEl.textContent = `(${msg.score_overs} ov)`;
-    if ($("score-rr") && msg.run_rate != null) $("score-rr").textContent = Number(msg.run_rate).toFixed(2);
-    if ($("score-inn")) $("score-inn").textContent = String(msg.innings || 1);
-  }
-}
-
-function flushLiveQueue() {
-  if (!state.liveQueue.length) return;
-  while (state.liveQueue.length) {
-    const next = state.liveQueue.shift();
-    state.balls.push(next);
-  }
-  if (state.balls.length > 200) state.balls = state.balls.slice(-200);
-  renderFeed();
-  $("seq-badge").textContent = `seq #${state.lastSeq}`;
-  refreshMatchDetail();
-  updatePaceUI();
-}
-
-function startPaceDrainTimer() {
-  if (state.paceTimer) clearInterval(state.paceTimer);
-  if (state.paceAnimFrame) cancelAnimationFrame(state.paceAnimFrame);
-  state.paceTimer = null;
-  state.paceAnimFrame = null;
-  const fill = $("pace-progress-fill");
-  if (fill) fill.style.width = "0%";
-  updatePaceUI();
-
-  if (state.uiPaceSec <= 0) return;
-  const intervalMs = state.uiPaceSec * 1000;
-  state.paceCycleStart = performance.now();
-
-  state.paceTimer = setInterval(() => {
-    state.paceCycleStart = performance.now();
-    if (state.liveQueue.length > 0) {
-      const next = state.liveQueue.shift();
-      presentBallOnUI(next, true);
-      updatePaceUI();
-    }
-  }, intervalMs);
-
-  const tickBar = () => {
-    if (state.uiPaceSec <= 0) return;
-    const elapsed = (performance.now() - state.paceCycleStart) % intervalMs;
-    const f = $("pace-progress-fill");
-    if (f) f.style.width = state.liveQueue.length > 0 ? `${Math.min(100, (elapsed / intervalMs) * 100).toFixed(1)}%` : "0%";
-    state.paceAnimFrame = requestAnimationFrame(tickBar);
-  };
-  state.paceAnimFrame = requestAnimationFrame(tickBar);
-}
-
-function setUiPace(sec) {
-  state.uiPaceSec = sec;
-  document.querySelectorAll("[data-pace]").forEach((b) => b.classList.toggle("active", Number(b.dataset.pace) === sec));
-  if (sec === 0) {
-    flushLiveQueue();
-  }
-  startPaceDrainTimer();
-}
-
 function connectWS() {
   if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) return;
   setConnStatus("reconnecting", state.reconnectAttempt > 0 ? `Syncing #${state.lastSeq}` : "Connecting");
@@ -1326,24 +1207,31 @@ function connectWS() {
       if (state.seenSeqs.has(msg.seq)) return;
       state.seenSeqs.add(msg.seq);
       if (msg.seq > state.lastSeq) state.lastSeq = msg.seq;
+      state.balls.push(msg);
+      if (state.balls.length > 200) state.balls.shift();
+      renderFeed();
+      $("seq-badge").textContent = `seq #${state.lastSeq}`;
 
-      // Always show historical replayed balls immediately; apply reading-pace delay ONLY to live arrivals
-      if (isReplaying || state.uiPaceSec === 0) {
-        presentBallOnUI(msg, !isReplaying);
-      } else {
-        state.liveQueue.push(msg);
-        if (state.liveQueue.length > 80) state.liveQueue.shift();
-        updatePaceUI();
+      if (!isReplaying) {
+        if (msg.is_wicket) {
+          const hero = $("hero-card");
+          hero.classList.remove("flash-wicket");
+          void hero.offsetWidth;
+          hero.classList.add("flash-wicket");
+          showMomentBanner("wicket", `Wicket · ${msg.batter} (${msg.wicket_type || "out"})`, 900);
+        } else if (msg.batter_runs === 6) {
+          showMomentBanner("six", `Six runs · ${msg.batter}`, 900);
+        } else if (msg.batter_runs === 4) {
+          showMomentBanner("four", `Four runs · ${msg.batter}`, 900);
+        }
       }
+      refreshMatchDetail();
       return;
     }
 
     if (msg.type === "commentary") {
-      const target = state.balls.find((b) => b.seq === msg.seq) || state.liveQueue.find((b) => b.seq === msg.seq);
-      if (target) {
-        target.commentary = msg.commentary;
-        if (state.balls.includes(target)) renderFeed();
-      }
+      const target = state.balls.find((b) => b.seq === msg.seq);
+      if (target) { target.commentary = msg.commentary; renderFeed(); }
       return;
     }
 
@@ -1387,8 +1275,8 @@ function connectWS() {
     }
 
     if (msg.type === "cycle_reset") {
-      state.balls = []; state.liveQueue = []; state.summaries = []; state.selectedInnings = 1;
-      renderFeed(); renderSummaries(); refreshMatchDetail(); loadMatches(); loadMyPredictions(); updatePaceUI();
+      state.balls = []; state.summaries = []; state.selectedInnings = 1;
+      renderFeed(); renderSummaries(); refreshMatchDetail(); loadMatches(); loadMyPredictions();
       toast(msg.message || "Next live match started!", "info", 5000);
       return;
     }
@@ -1482,19 +1370,6 @@ function clearSession() {
 }
 
 function wireEvents() {
-  // Reading Pace / Delay controls (visible to all users)
-  document.querySelectorAll("[data-pace]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const sec = Number(btn.dataset.pace);
-      setUiPace(sec);
-      toast(sec === 0 ? "Live real-time mode enabled." : sec < 0 ? "Commentary feed paused." : `Showing 1 new ball every ${sec} seconds.`);
-    });
-  });
-  $("go-live-btn").addEventListener("click", () => {
-    setUiPace(0);
-    toast("Jumped to live delivery.");
-  });
-
   // Top-level platform nav
   document.querySelectorAll("[data-page]").forEach((btn) => btn.addEventListener("click", () => setPlatformPage(btn.dataset.page)));
 
@@ -1782,9 +1657,8 @@ async function boot() {
   renderAuthUI();
   renderPlayingXI();
   wireEvents();
-  startPaceDrainTimer();
   if (window.innerWidth < 1024) syncMobileView("feed");
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => { });
   $("offline-banner").hidden = navigator.onLine;
   await validateSessionOnBoot();
   await loadInitialData();

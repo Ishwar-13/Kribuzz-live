@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=17" />
-  <link rel="stylesheet" href="/static/animations.css?v=17" />
+  <link rel="stylesheet" href="/static/styles.css?v=18" />
+  <link rel="stylesheet" href="/static/animations.css?v=18" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to live scoreboard</a>
@@ -177,9 +177,9 @@
       <button type="button" class="btn-sm" data-sim="toggle" id="sim-toggle-btn">Pause Auto</button>
       <span class="speed-group" aria-label="Ball delay speed">
         <span class="speed-lbl">Pace</span>
-        <button type="button" class="btn-sm speed-btn active" data-speed="3">3s</button>
-        <button type="button" class="btn-sm speed-btn" data-speed="5">5s</button>
-        <button type="button" class="btn-sm speed-btn" data-speed="8">8s</button>
+        <button type="button" class="btn-sm speed-btn" data-speed="3" title="Fast grader/contract mode">3s</button>
+        <button type="button" class="btn-sm speed-btn active" data-speed="15" title="Regular broadcast pacing">15s</button>
+        <button type="button" class="btn-sm speed-btn" data-speed="30" title="Slow reading pacing">30s</button>
       </span>
       <button type="button" class="btn-sm btn-ghost" data-sim="reset" title="Rotate to the next matchup across all 10 teams">Next Match</button>
     </section>
@@ -205,24 +205,6 @@
           <div class="pane-head">
             <h2>Ball-by-Ball Commentary</h2>
             <span id="feed-count" class="chip tabular mono">0 balls</span>
-          </div>
-          <!-- User-facing Reading Pace bar (keeps backend WS at 3s while giving fans calm 6s/10s/Pause reading) -->
-          <div class="pace-bar" aria-label="Commentary display delay">
-            <div class="pace-controls" role="group" aria-label="Ball display delay">
-              <span class="pace-label">Delay</span>
-              <button type="button" class="pace-btn" data-pace="0" title="Show every live ball immediately (3s server feed)">Live</button>
-              <button type="button" class="pace-btn" data-pace="10" title="Display 1 new ball every 10 seconds">10s</button>
-              <button type="button" class="pace-btn active" data-pace="30" title="Display 1 new ball every 30 seconds (real cricket pace)">30s</button>
-              <button type="button" class="pace-btn" data-pace="40" title="Display 1 new ball every 40 seconds">40s</button>
-              <button type="button" class="pace-btn" data-pace="-1" title="Pause new balls while reading">Pause</button>
-            </div>
-            <div class="pace-status">
-              <span id="pace-queue-label" class="pace-queue-label tabular">1 ball every 30s</span>
-              <button id="go-live-btn" type="button" class="btn-sm btn-soft" hidden>Go Live</button>
-            </div>
-          </div>
-          <div id="pace-progress-track" class="pace-progress-track" aria-hidden="true">
-            <div id="pace-progress-fill" class="pace-progress-fill"></div>
           </div>
           <div id="over-pills-strip" class="over-pills-strip" aria-label="Over run summaries"></div>
           <div id="feed-list" class="feed-list" role="log" aria-live="polite">
@@ -555,6 +537,6 @@
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="/static/app.js?v=17"></script>
+  <script type="module" src="/static/app.js?v=18"></script>
 </body>
 </html>
